@@ -12,13 +12,32 @@ const elementsIds = {
     textName:                    "textName",
 }
 
+const localStorageKeys = {
+    playerName: "playerName"
+}
+
 const huntApiService = new TreasureHuntApiService()
 
 const invisibilityClassName = "hidden"
 
-let playerName = null
+const playerName = {
+
+    value: localStorage.getItem(localStorageKeys.playerName),
+
+    get() {
+        return this.value
+    },
+
+    set(newValue) {
+        localStorage.setItem(localStorageKeys.playerName, newValue)
+        this.value = newValue
+    }
+
+}
 
 let sessionService = null;
+
+document.addEventListener("DOMContentLoaded", () => init())
 
 async function getAvailableHunts() {
     let result = []
@@ -71,7 +90,7 @@ function displayMainMenu() {
     disableIdVisibility(elementsIds.blockEnterName)
     disableIdVisibility(elementsIds.blockAvailableOfficialHunts)
     enableIdVisibility(elementsIds.blockMainMenuButtons)
-    document.getElementById(elementsIds.textName).textContent = playerName
+    document.getElementById(elementsIds.textName).textContent = playerName.get()
 }
 
 function enableElementVisibility(element) {
@@ -84,18 +103,30 @@ function enableIdVisibility(id) {
 
 function enterName() {
     const inputName = document.getElementById(elementsIds.inputName)
-    const nameTrimmed = inputName.value.trim()
-    if (nameTrimmed === "") {
+    if (!stringHasContent(inputName.value)) {
         alert("Your name must not be blank.")
         inputName.value = ""
         return
     }
-    playerName = nameTrimmed
+    playerName.set(nameTrimmed)
     displayMainMenu()
+}
+
+function init() {
+    if (stringHasContent(playerName.get())) {
+        displayMainMenu()
+    } 
 }
 
 function playOfficialGame(huntId) {
     console.log("UUID: " + huntId)
+}
+
+function stringHasContent(value) {
+    if (!value) {
+        return false
+    }
+    return value.trim() !== ""
 }
 
 function toggleElementVisibility(element) {
