@@ -2,6 +2,10 @@
     --shadow: rgba(96, 45, 13, 0.22);
 }
 
+.error {
+    color: red;
+}
+
 .logo {
     display: inline-flex;
     align-items: center;

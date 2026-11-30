@@ -1,22 +1,74 @@
+const currentError = {
+
+    value: null,
+
+    get() {
+        return this.value
+    },
+
+    set(newValue) {
+        const errorElement = document.getElementById(elementsIds.currentError)
+        errorElement.innerText = newValue
+        if (newValue) {
+            enableElementVisibility(errorElement)
+        } else {
+            disableElementVisibility(errorElement)
+        }
+        this.value = newValue
+    }
+
+}
+
 const elementsIds = {
-    blockAvailableOfficialHunts: "availableOfficialHunts",
+    blockAvailableOfficialHunts: "blockAvailableOfficialHunts",
     blockEnterName:              "blockEnterName",
     blockMainMenuButtons:        "mainMenuButtons",
     buttonBrowseOfficialGames:   "browseOfficialGames",
     buttonPlaySyntheticGame:     "playSyntheticGame",
+    currentError:                "currentError",
     formEnterName:               "formEnterName",
     inputName:                   "inputName",
+    listAvailableOfficialHunts:  "listAvailableOfficialHunts",
     paragraphEnterName:          "paragraphEnterName",
     paragraphLoading:            "loading",
     paragraphSelectHunt:         "selectHunt",
     textName:                    "textName",
 }
 
+const loading = {
+
+    value: false,
+
+    get() {
+        return this.value
+    },
+
+    start() {
+
+        disableIdVisibility(elementsIds.blockMainMenuButtons)
+        disableIdVisibility(elementsIds.blockAvailableOfficialHunts)
+
+        enableIdVisibility(elementsIds.paragraphLoading)
+
+        this.value = true
+
+    },
+
+    stop() {
+        disableIdVisibility(elementsIds.paragraphLoading)
+        this.value = false
+    }
+
+}
+
 const localStorageKeys = {
     playerName: "playerName"
 }
 
-const huntApiService = new TreasureHuntApiService()
+const huntApiService = new TreasureHuntApiService(
+    () => playerName.get(),
+    () => currentError.set("")
+)
 
 const invisibilityClassName = "hidden"
 
@@ -43,27 +95,20 @@ async function getAvailableHunts() {
     let result = []
     const hunts = await huntApiService.getAvailableHunts()
     const now = Date.now();
-    console.log("Current time: " + now)
     hunts.forEach(hunt => {
-        console.log(hunt)
         if (hunt.startsOn <= now) {
             result.push(hunt)
-        } else {
-            console.log("Hunt " + hunt.name + " is not available yet. Starts on: " + hunt.startsOn)
         }
     });
     return result
 }
 
 function browseOfficialGames() {
-    disableIdVisibility(elementsIds.blockMainMenuButtons)
-     enableIdVisibility(elementsIds.paragraphLoading)
+    loading.start()
     const blockAvailableOfficialHunts = document.getElementById(elementsIds.blockAvailableOfficialHunts)
     blockAvailableOfficialHunts.replaceChildren()
-    enableElementVisibility(blockAvailableOfficialHunts)
     getAvailableHunts()
         .then(hunts => {
-            disableIdVisibility(elementsIds.paragraphLoading)
             hunts.forEach(hunt => {
                 const  blockIndividualHunt = document.createElement("div")
                 const buttonIndividualHunt = document.createElement("button")
@@ -72,9 +117,11 @@ function browseOfficialGames() {
                 blockIndividualHunt.appendChild(buttonIndividualHunt)
                 blockAvailableOfficialHunts.appendChild(blockIndividualHunt)
             })
+            displayAvailableOfficialHuntsMenu()
         })
         .catch((error) => {
-            
+            displayMainMenu()
+            currentError.set(error)
         })
 }
 
@@ -86,9 +133,26 @@ function disableIdVisibility(id) {
     disableElementVisibility(document.getElementById(id))
 }
 
+function displayAvailableOfficialHuntsMenu() {
+    loading.stop()
+
+    enableIdVisibility(elementsIds.blockAvailableOfficialHunts)
+}
+
+function displayEnterNameMenu() {
+    loading.stop()
+
+    disableIdVisibility(elementsIds.blockMainMenuButtons)
+
+    enableIdVisibility(elementsIds.blockEnterName)
+}
+
 function displayMainMenu() {
-    disableIdVisibility(elementsIds.blockEnterName)
+    loading.stop()
+
     disableIdVisibility(elementsIds.blockAvailableOfficialHunts)
+    disableIdVisibility(elementsIds.blockEnterName)
+
     enableIdVisibility(elementsIds.blockMainMenuButtons)
     document.getElementById(elementsIds.textName).textContent = playerName.get()
 }
@@ -103,7 +167,8 @@ function enableIdVisibility(id) {
 
 function enterName() {
     const inputName = document.getElementById(elementsIds.inputName)
-    if (!stringHasContent(inputName.value)) {
+    const nameTrimmed = inputName.value.trim()
+    if (!nameTrimmed) {
         alert("Your name must not be blank.")
         inputName.value = ""
         return
@@ -115,11 +180,19 @@ function enterName() {
 function init() {
     if (stringHasContent(playerName.get())) {
         displayMainMenu()
-    } 
+    } else {
+        displayEnterNameMenu()
+    }
 }
 
 function playOfficialGame(huntId) {
-    console.log("UUID: " + huntId)
+    startLoading()
+    huntApiService.joinHunt(huntId).then(activeHunt => {
+
+    }).catch(error => {
+        currentError.set(error)
+        displayAvailableOfficialHuntsMenu()
+    })
 }
 
 function stringHasContent(value) {
