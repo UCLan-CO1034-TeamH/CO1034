@@ -8,6 +8,8 @@ const fetchCurrentLeaderboard = "/leaderboard"
 //     return postForObject(baseUrl + endpoint, object, ...pathVariables)
 // }
 
+const punctuactionMarks = [".", "!", "?"]
+
 class TreasureHuntApiService {
 
     constructor(playerNameGetter, resolveHook) {
@@ -23,7 +25,9 @@ class TreasureHuntApiService {
         } else {
             let sum = ""
             response.errorMessages.forEach((errorMessage, index) => {
-                sum += errorMessage
+                sum += punctuactionMarks.includes(errorMessage.at(-1)) ? 
+                    errorMessage.slice(0, -1) : 
+                    errorMessage
                 sum += index < response.errorMessages.length - 1 ? "; " : "."
             });
             throw new Error(sum)
@@ -50,16 +54,18 @@ class TreasureHuntApiService {
     getNextQuestion(sessionId) {
         return this.useGet(
             "/question",
-            (response) => new Question(
+            (response) => new QuestionResponse(
                 response.completed,
-                response.questionText,
-                response.questionType,
-                response.canBeSkipped,
-                response.requiresLocation,
-                response.currentQuestionIndex,
-                response.correctScore,
-                response.wrongScore,
-                response.skipScore
+                new Question(
+                    response.questionText,
+                    response.questionType,
+                    response.canBeSkipped,
+                    response.requiresLocation,
+                    response.currentQuestionIndex,
+                    response.correctScore,
+                    response.wrongScore,
+                    response.skipScore
+                )
             ),
             { name: "session", value: sessionId }
         )
@@ -68,7 +74,7 @@ class TreasureHuntApiService {
     sendAnswer(sessionId, answer) {
         return this.useGet(
             "/answer",
-            (response) => new AnswerResponse(
+            response => new AnswerResponse(
                 response.correct, 
                 response.completed, 
                 response.message, 
@@ -82,6 +88,7 @@ class TreasureHuntApiService {
     shareLocation(sessionId, latitude, longitude) {
         return this.useGet(
             "/location",
+            () => null,
             { name: "session",   value: sessionId },
             { name: "latitude",  value: latitude },
             { name: "longitude", value: longitude }
@@ -91,6 +98,11 @@ class TreasureHuntApiService {
     skipCurrentQuestion(sessionId) {
         return this.useGet(
             "/skip",
+            response => new SkipResponse(
+                response.completed, 
+                response.message, 
+                response.scoreAdjustment
+            ),
             { name: "session", value: sessionId }
         )
     }
@@ -98,13 +110,19 @@ class TreasureHuntApiService {
     getCurrentScore(sessionId) {
         return this.useGet(
             "/score",
+            response => new ScoreResponse(
+                response.completed,
+                response.finished,
+                response.score
+            ),
             { name: "session", value: sessionId }
         )
     }
 
     fetchCurrentLeaderboardUsingSession(sessionId, sorted = false, limit = undefined) {
         return this.useGet(
-            fetchCurrentLeaderboard,
+            "/leaderboard",
+            response => response,
             { name: "session", value: sessionId },
             { name: "sorted",  value: sorted },
             { name: "limit",   value: sorted ? limit : undefined }
@@ -113,7 +131,7 @@ class TreasureHuntApiService {
 
     fetchCurrentLeaderboardUsingHunt(huntId, sorted = false, limit = undefined) {
         return this.useGet(
-            fetchCurrentLeaderboard,
+            "/leaderboard",
             { name: "treasure-hunt-id", value: huntId },
             { name: "sorted",           value: sorted },
             { name: "limit",            value: sorted ? limit : undefined }

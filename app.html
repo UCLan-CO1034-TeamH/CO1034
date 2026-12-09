@@ -8,6 +8,7 @@
     <title>TreasurePleasure</title>
 
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/app.css" />
 
   </head>
 
@@ -16,12 +17,12 @@
     <p id="loading">Loading...</p>
 
     <div id="blockEnterName" class="hidden">
+
       <form
-        id="formEnterName"
-        onsubmit="enterName(); return false"
+        onsubmit="submitEnterNameForm(this.form); return false"
       >
 
-        <p id="paragraphEnterName">Enter your name:</p>
+        <p>Enter your name:</p>
 
         <input
           type="text"
@@ -32,52 +33,139 @@
         />
 
         <div>
-          <input type="submit" value="Use this name">
+          <input type="submit" value="✔️ Use this name">
         </div>
 
       </form>
+
+      <button id="escapeEnterNameMenu" onclick="escapeEnterNameMenu()">⬅️ Cancel</button>
+
     </div>
 
-    <div id="mainMenuButtons" class="hidden">
+    <div id="blockMainMenu" class="hidden">
 
       <p>Welcome, <span id="textName"></span>!</p>
 
       <div>
-        <button id="browseOfficialGames" onclick="browseOfficialGames()">Browse official games</button>
+        <button onclick="browseOfficialHunts()">Browse official games</button>
       </div>
 
       <div>
-        <button id="playSyntheticGame" onclick="playSyntheticGame()">Play a synthetic game</button>
+        <button onclick="playSyntheticHunt()">Play a synthetic game</button>
       </div>
 
       <div>
-        <button onclick="displayEnterNameMenu()">Change name</button>
+        <button onclick="displayEnterNameMenuEscapableIntoMain()">Change name</button>
       </div>
 
     </div>
 
-    <p id="selectHunt" class="hidden">Select the hunt to play:</p>
+    <div id="blockOfficialHuntsMenu" class="hidden">
 
-    <div id="blockAvailableOfficialHunts">
+      <p>Select the hunt to play:</p>
 
-      <div id="listAvailableOfficialHunts">
+      <div id="blockOfficialHuntsList">
 
       </div>
 
       <div>
-        <button onclick="displayEnterNameMenu()">Change name</button>
+        <button onclick="displayEnterNameMenuEscapableIntoHunts()">Change name</button>
       </div>
       
     </div>
 
-    <p id="currentError" class="error"></p>
+    <div id="blockQuestion" class="hidden">
+
+      <div>
+        Score:
+        <span id="score"></span>
+      </div>
+
+      <p id="paragraphQuestion"></p>
+
+      <div id="blockAnswerInput"></div>
+
+      <div>
+        <button id="skipQuestion" onclick="skipQuestion()">💨 Skip question</button>
+        <button id="submitAnswer" onclick="submitAnswer()">✔️ Submit answer</button>
+      </div>
+
+    </div>
+
+    <div id="blockLeaderboard" class="hidden">
+
+      <button onclick="refreshLeaderboard()">🔄 Refresh leaderboard</button>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Player</th>
+            <th>Score</th>
+            <th>Completion Time</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardTableBody"></tbody>
+      </table>
+
+      <div>
+
+        <span>
+          <p>Enter the start index for a page:</p> 
+          <input
+            id="shift"
+            type="number"
+            min="0"
+            max="9"
+            step="1"
+          >
+        </span>
+
+        <span>
+          <p>Enter page size:</p>
+          <input
+            id="pageSize"
+            type="number"
+            min="1"
+            max="100"
+            step="1"
+          >
+        </span>
+
+        <span>
+          <p>Enter the page number to open:</p>
+          <input
+            id="pageNumber"
+            type="number"
+            min="1"
+            max="10"
+            step="1"
+          >
+        </span>
+
+      </div>
+
+      <div>
+        <button id="firstPage"    onclick="openFirstPage()"   >⏪ First   </button>
+        <button id="previousPage" onclick="openPreviousPage()">◀️ Previous</button>
+        <button id="nextPage"     onclick="openNextPage()"    >▶️ Next    </button>
+        <button id="lastPage"     onclick="openLastPage()"    >⏩ Last    </button>
+      </div>
+
+    </div>
+
+    <p id="error" class="error"></p>
 
     <!-- <script src="js/app.js" type="module"></script> -->
      <script src="js/utils/http.js"></script>
      <script src="js/hunt/ActiveHunt.js"></script>
      <script src="js/hunt/AnswerResponse.js"></script>
+     <script src="js/hunt/SkipResponse.js"></script>
+     <script src="js/hunt/ScoreResponse.js"></script>
      <script src="js/hunt/AvailableHunt.js"></script>
+     <script src="js/hunt/Question.js"></script>
      <script src="js/api/TreasureHuntApi.js"></script>
+     <script src="js/SessionService.js"></script>
      <script src="js/app.js"></script>
 
   </body>

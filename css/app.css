@@ -1,0 +1,22 @@
+table {
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #f5f5f5;
+}
+
+td:nth-child(3),
+th:nth-child(3) {
+    text-align: right;
+}
+
+tr:first-child td {
+    font-weight: bold;
+}

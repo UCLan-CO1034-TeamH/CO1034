@@ -1,8 +1,8 @@
 class SessionService {
 
-    constructor(sessionId, huntApiService) {
-        this.sessionId = sessionId
+    constructor(huntApiService, sessionId) {
         this.huntApiService = huntApiService
+        this.sessionId = sessionId
     }
 
     getNextQuestion() {
