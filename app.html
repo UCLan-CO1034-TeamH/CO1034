@@ -4,6 +4,7 @@
   <head>
 
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>TreasurePleasure</title>
 
@@ -13,148 +14,135 @@
   </head>
 
   <body>
-
-    <p id="loading">Loading...</p>
-
-    <div id="blockEnterName" class="hidden">
-
-      <form
-        onsubmit="submitEnterNameForm(this.form); return false"
-      >
-
-        <p>Enter your name:</p>
-
-        <input
-          type="text"
-          id="inputName"
-          name="name"
-          placeholder="Your name"
-          required
-        />
-
-        <div>
-          <input type="submit" value="✔️ Use this name">
+    <main class="page">
+      <header class="site-header">
+        <div class="logo">
+          <span class="logo-left logo-part">Treasure</span>
+          <span class="logo-right logo-part">Pleasure</span>
         </div>
+        <a class="button header-button" href="index.html">Back to home</a>
+      </header>
 
-      </form>
+      <section class="hero">
+        <h1 class="hero-title">Treasure Hunt</h1>
 
-      <button id="escapeEnterNameMenu" onclick="escapeEnterNameMenu()">⬅️ Cancel</button>
+        <div class="app-content">
+          <p id="loading" role="status">Loading...</p>
 
-    </div>
+          <div id="blockEnterName" class="hidden">
+            <h2 class="section-title"><label for="inputName">Enter your name:</label></h2>
+            <form id="enterNameForm" onsubmit="submitEnterNameForm(this.form); return false">
+              <input
+                class="form-control app-input"
+                type="text"
+                id="inputName"
+                name="name"
+                placeholder="Your name"
+                required
+              />
+            </form>
+            <div class="app-actions">
+              <input class="button action-button" type="submit" form="enterNameForm" value="✔️ Use this name" />
+              <button class="button action-button" id="escapeEnterNameMenu" onclick="escapeEnterNameMenu()">⬅️ Cancel</button>
+            </div>
+          </div>
 
-    <div id="blockMainMenu" class="hidden">
+          <div id="blockMainMenu" class="hidden">
+            <h2 class="section-title">Welcome, <span id="textName"></span>!</h2>
+            <div class="app-actions">
+              <button class="button action-button" onclick="browseOfficialHunts()">Browse official games</button>
+              <button class="button action-button" onclick="playSyntheticHunt()">Play a synthetic game</button>
+              <button class="button action-button" onclick="displayEnterNameMenuEscapableIntoMain()">Change name</button>
+            </div>
+          </div>
 
-      <p>Welcome, <span id="textName"></span>!</p>
+          <div id="blockOfficialHuntsMenu" class="hidden">
+            <h2 class="section-title">Select the hunt to play:</h2>
+            <div id="blockOfficialHuntsList" class="app-hunt-list"></div>
+            <div class="app-actions">
+              <button class="button action-button" onclick="displayEnterNameMenuEscapableIntoHunts()">Change name</button>
+              <button class="button action-button" onclick="returnFromOfficialHunts()">⬅️ Back to main menu</button>
+            </div>
+          </div>
 
-      <div>
-        <button onclick="browseOfficialHunts()">Browse official games</button>
-      </div>
+          <div id="blockHuntRecovery" class="hidden">
+            <div class="app-actions">
+              <button class="button action-button" onclick="resumeHunt()">Retry loading hunt</button>
+              <button class="button action-button" onclick="continueWithoutHunt()">⬅️ Return to main menu</button>
+            </div>
+          </div>
 
-      <div>
-        <button onclick="playSyntheticHunt()">Play a synthetic game</button>
-      </div>
+          <div id="blockQuestion" class="hidden">
+            <h2 class="section-title">Question</h2>
+            <div>Score: <span id="score"></span></div>
+            <p id="paragraphQuestion" class="app-question"></p>
+            <div id="blockAnswerInput" class="app-answer"></div>
+            <div class="app-actions">
+              <button class="button action-button" id="skipQuestion" onclick="skipQuestion()">💨 Skip question</button>
+              <button class="button action-button" id="submitAnswer" onclick="submitAnswer()">✔️ Submit answer</button>
+            </div>
+          </div>
 
-      <div>
-        <button onclick="displayEnterNameMenuEscapableIntoMain()">Change name</button>
-      </div>
+          <div id="blockLeaderboard" class="hidden">
+            <h2 class="section-title" id="leaderboardTitle">Leaderboard</h2>
+            <div class="app-actions">
+              <button class="button action-button" onclick="refreshLeaderboard()">🔄 Refresh leaderboard</button>
+              <button class="button action-button" onclick="continueWithoutHunt()">⬅️ Return to main menu</button>
+            </div>
 
-    </div>
+            <div class="app-table" role="region" aria-label="Leaderboard results" tabindex="0">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Rank</th>
+                    <th scope="col">Player</th>
+                    <th scope="col">Score</th>
+                    <th scope="col">Completion Time</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboardTableBody"></tbody>
+              </table>
+            </div>
 
-    <div id="blockOfficialHuntsMenu" class="hidden">
+            <div class="app-page-settings">
+              <label class="field" for="shift">
+                <span class="field-label">Enter the start index for a page:</span>
+                <input class="form-control" id="shift" type="number" min="0" max="9" step="1" required />
+              </label>
 
-      <p>Select the hunt to play:</p>
+              <label class="field" for="pageSize">
+                <span class="field-label">Enter page size:</span>
+                <input class="form-control" id="pageSize" type="number" min="1" max="100" step="1" required />
+              </label>
 
-      <div id="blockOfficialHuntsList">
+              <label class="field" for="pageNumber">
+                <span class="field-label">Enter the page number to open:</span>
+                <input class="form-control" id="pageNumber" type="number" min="1" max="1" step="1" required />
+              </label>
+            </div>
 
-      </div>
+            <div class="app-actions">
+              <button class="button action-button" id="firstPage" onclick="openFirstPage()">⏪ First</button>
+              <button class="button action-button" id="previousPage" onclick="openPreviousPage()">◀️ Previous</button>
+              <button class="button action-button" id="nextPage" onclick="openNextPage()">▶️ Next</button>
+              <button class="button action-button" id="lastPage" onclick="openLastPage()">⏩ Last</button>
+            </div>
+          </div>
 
-      <div>
-        <button onclick="displayEnterNameMenuEscapableIntoHunts()">Change name</button>
-      </div>
-      
-    </div>
+          <p id="error" class="error app-error hidden" role="alert"></p>
+        </div>
+      </section>
 
-    <div id="blockQuestion" class="hidden">
-
-      <div>
-        Score:
-        <span id="score"></span>
-      </div>
-
-      <p id="paragraphQuestion"></p>
-
-      <div id="blockAnswerInput"></div>
-
-      <div>
-        <button id="skipQuestion" onclick="skipQuestion()">💨 Skip question</button>
-        <button id="submitAnswer" onclick="submitAnswer()">✔️ Submit answer</button>
-      </div>
-
-    </div>
-
-    <div id="blockLeaderboard" class="hidden">
-
-      <button onclick="refreshLeaderboard()">🔄 Refresh leaderboard</button>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Rank</th>
-            <th>Player</th>
-            <th>Score</th>
-            <th>Completion Time</th>
-          </tr>
-        </thead>
-        <tbody id="leaderboardTableBody"></tbody>
-      </table>
-
-      <div>
-
-        <span>
-          <p>Enter the start index for a page:</p> 
-          <input
-            id="shift"
-            type="number"
-            min="0"
-            max="9"
-            step="1"
-          >
+      <footer class="site-footer">
+        <div class="logo" aria-hidden="true">
+          <span class="logo-left logo-part">T</span>
+          <span class="logo-right logo-part">P</span>
+        </div>
+        <span class="copyright">
+          This work is licensed under the <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a> license.
         </span>
-
-        <span>
-          <p>Enter page size:</p>
-          <input
-            id="pageSize"
-            type="number"
-            min="1"
-            max="100"
-            step="1"
-          >
-        </span>
-
-        <span>
-          <p>Enter the page number to open:</p>
-          <input
-            id="pageNumber"
-            type="number"
-            min="1"
-            max="10"
-            step="1"
-          >
-        </span>
-
-      </div>
-
-      <div>
-        <button id="firstPage"    onclick="openFirstPage()"   >⏪ First   </button>
-        <button id="previousPage" onclick="openPreviousPage()">◀️ Previous</button>
-        <button id="nextPage"     onclick="openNextPage()"    >▶️ Next    </button>
-        <button id="lastPage"     onclick="openLastPage()"    >⏩ Last    </button>
-      </div>
-
-    </div>
-
-    <p id="error" class="error"></p>
+      </footer>
+    </main>
 
     <!-- <script src="js/app.js" type="module"></script> -->
      <script src="js/utils/http.js"></script>
@@ -165,8 +153,9 @@
      <script src="js/hunt/AvailableHunt.js"></script>
      <script src="js/hunt/Question.js"></script>
      <script src="js/api/TreasureHuntApi.js"></script>
-     <script src="js/SessionService.js"></script>
-     <script src="js/app.js"></script>
+      <script src="js/SessionService.js"></script>
+      <script src="js/SyntheticSessionService.js"></script>
+      <script src="js/app.js"></script>
 
   </body>
 

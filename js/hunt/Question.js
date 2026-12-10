@@ -7,8 +7,8 @@ const questionTypes = {
 }
 
 class QuestionResponse {
-    constructor(allQuestionscompleted, question) {
-        this.allQuestionscompleted = allQuestionscompleted
+    constructor(completed, question) {
+        this.completed = completed
         this.question = question
     }
 }

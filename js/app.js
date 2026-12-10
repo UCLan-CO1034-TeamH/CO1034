@@ -1,12 +1,11 @@
 const answer = {
 
     validSingleChoiceValues: ["A", "B", "C", "D"],
-    boolean: true,
-    integer: 1,
-    decimalFraction: 1,
-    singleChoice: "A",
-    text: "Love", /* because "Love is the answer", according to the lyrics of the "Morandi – Angels" song 
-    – rederring to the "what's the answe to life?" question */
+    boolean: null,
+    integer: null,
+    decimalFraction: null,
+    singleChoice: null,
+    text: null,
     isValid: false,
 
     clear(questionType) {
@@ -19,7 +18,7 @@ const answer = {
                 return this.boolean
             case questionTypes.INTEGER:
                 return this.integer
-            case questionTypes.decimalFraction:
+            case questionTypes.DECIMAL_FRACTION:
                 return this.decimalFraction
             case questionTypes.SINGLE_CHOICE:
                 return this.singleChoice
@@ -35,14 +34,12 @@ const answer = {
                 this.isValid = typeof newValue === "boolean"   
                 break
             case questionTypes.INTEGER:
-                let newNumberValue = Number(newValue)
-                this.integer = newNumberValue
-                this.isValid = Number.isInteger(newNumberValue)
+                this.integer = newValue
+                this.isValid = Number.isInteger(newValue)
                 break
-            case questionTypes.decimalFraction:
-                newNumberValue = Number(newValue)
-                this.decimalFraction = newNumberValue
-                this.isValid = Number.isFinite(newNumberValue)
+            case questionTypes.DECIMAL_FRACTION:
+                this.decimalFraction = newValue
+                this.isValid = Number.isFinite(newValue)
                 break
             case questionTypes.SINGLE_CHOICE:
                 this.singleChoice = newValue
@@ -50,26 +47,10 @@ const answer = {
                 break
             case questionTypes.TEXT:
                 this.text = newValue
-                this.isValid = typeof newValue === "string"
+                this.isValid = stringHasContent(newValue)
                 break
         }
-        document.getElementById(elements.buttons.submitAnswer).disabled = !this.isValid
-    },
-
-    setBoolean(newValue) {
-        this.set(questionTypes.BOOLEAN, newValue)
-    },
-
-    setInteger(newValue) {
-        this.set(questionTypes.INTEGER, newValue)
-    },
-
-    setFraction(newValue) {
-        this.set(questionTypes.DECIMAL_FRACTION, newValue)
-    },
-
-    setChoice(newValue) {
-        this.set(questionTypes.SINGLE_CHOICE, newValue)
+        updateQuestionButtons()
     },
 
     setText(newValue) {
@@ -84,6 +65,7 @@ const elements = {
     blocks: {
         answer:        "blockAnswerInput",
         enterName:     "blockEnterName",
+        huntRecovery:  "blockHuntRecovery",
         leaderboard:   "blockLeaderboard",
         mainMenu:      "blockMainMenu",
         officialHunts: "blockOfficialHuntsList",
@@ -116,6 +98,7 @@ const elements = {
         }
     },
     texts: {
+        leaderboardTitle: "leaderboardTitle",
         name: "textName",
         score: "score"
     }
@@ -150,98 +133,117 @@ let latestLocationSharing = -1
 
 const leaderboard = {
 
-    numberOfPlayers: {
-        get(fallbackNumber) {
-            return localStorage.getItem(localStorageKeys.numberOfPlayers) ?? fallbackNumber
-        },
-        set(newValue) {
-            localStorage.setItem(localStorageKeys.numberOfPlayers, newValue)
-        }
-    },
+    isLoading: false,
+    title: "Leaderboard",
+    numberOfPlayers: 0,
+    pageNumber: 1,
     pageSize: 10,
     players: [],
-    startIndex: 0,
+    shift: 0,
 
-    assertWithinBounds() {
-        const numberOfPlayers = this.getNumberOfPlayers()
-        if (this.startIndex < 0) {
-            throw new Error(`Start index ${this.startIndex} is negative`)
-        }
-        if (this.startIndex >= numberOfPlayers) {
-            throw new Error(
-                `The number of players is ${numberOfPlayers}, therefore end index is ` +
-                    `${numberOfPlayers - 1}, while start index ${this.startIndex} is used`
-            )
-        }
+    reset() {
+        this.isLoading = false
+        this.title = "Leaderboard"
+        this.numberOfPlayers = 0
+        this.pageNumber = 1
+        this.pageSize = 10
+        this.players = []
+        this.shift = 0
+        document.getElementById(elements.tables.bodies.leaderboard).replaceChildren()
     },
 
     getLastPageNumber() {
-        return Math.ceil(
-            (
-                this.getNumberOfPlayers()
-                    - this.getShift()
-            ) / this.pageSize
-        )
+        return Math.max(1, Math.ceil((this.numberOfPlayers - this.shift) / this.pageSize))
     },
 
-    getNumberOfPlayers() {
-        return this.numberOfPlayers.get(this.players.length)
+    getMaxShift() {
+        return Math.max(0, Math.min(this.pageSize - 1, this.numberOfPlayers - 1))
     },
 
-    getCurrentPageNumber() {
-        return (this.startIndex - this.getShift()) / this.pageSize + 1
-    },
-
-    getShift() {
-        return this.startIndex % this.pageSize
-    },
-
-    async display() {
-
+    display() {
+        document.getElementById(elements.texts.leaderboardTitle).textContent = this.title
         const tableBody = document.getElementById(elements.tables.bodies.leaderboard)
         tableBody.replaceChildren()
 
-        const indexAfterEnd = this.startIndex + this.pageSize
-        let extendedDataWasLoaded = false
-
-        for (i = this.startIndex; i < indexAfterEnd; i++) {
-
-            if (i >= this.getNumberOfPlayers()) {
-                break
-            } else if (!extendedDataWasLoaded && i >= this.players.length) {
-                await this.load(indexAfterEnd)
-                loading.stop()
-                this.placeElement(i, tableBody)
-                extendedDataWasLoaded = true
-            } else {
-                this.placeElement(i, tableBody)
-            }
-
+        const startIndex = this.shift + (this.pageNumber - 1) * this.pageSize
+        const endIndex = Math.min(startIndex + this.pageSize, this.players.length)
+        for (let index = startIndex; index < endIndex; index++) {
+            this.placeElement(index, tableBody)
         }
+
+        const hasPlayers = this.numberOfPlayers > 0
+        const lastPageNumber = this.getLastPageNumber()
+        const inputPageNumber = document.getElementById(elements.inputs.pageNumber)
+        inputPageNumber.max = lastPageNumber
+        inputPageNumber.value = this.pageNumber
+        inputPageNumber.disabled = !hasPlayers
+
+        const inputShift = document.getElementById(elements.inputs.shift)
+        inputShift.max = this.getMaxShift()
+        inputShift.value = this.shift
+        inputShift.disabled = !hasPlayers
+
+        document.getElementById(elements.inputs.pageSize).value = this.pageSize
+        document.getElementById(elements.buttons.firstPage).disabled = this.pageNumber === 1
+        document.getElementById(elements.buttons.previousPage).disabled = this.pageNumber === 1
+        document.getElementById(elements.buttons.nextPage).disabled = this.pageNumber === lastPageNumber
+        document.getElementById(elements.buttons.lastPage).disabled = this.pageNumber === lastPageNumber
 
         loading.stop()
         enableIdVisibility(elements.blocks.leaderboard)
-
     },
 
-    async load(limit = 100) {
-        loading.start()
-        const leaderboardResponse = await session.service.fetchCurrentLeaderboard(true, limit)
-        this.numberOfPlayers.set(leaderboardResponse.numOfPlayers)
-        this.players = leaderboardResponse.leaderboard
+    loadAndDisplay() {
+        return this.updatePage({ refresh: true })
     },
 
-    async loadAndDisplay() {
-        await this.load()
-        await this.display()
-    },
+    async updatePage({
+        pageNumber = this.pageNumber,
+        pageSize = this.pageSize,
+        shift = this.shift,
+        refresh = false
+    }) {
+        if (this.isLoading || !session.service) {
+            return
+        }
 
-    async openPage(pageNumber) {
-        loading.start()
-        this.setStartIndex(this.getShift() + (pageNumber - 1) * this.pageSize)
-        this.assertWithinBounds()
-        await this.display()
-        document.getElementById(elements.inputs.pageNumber).value = pageNumber
+        if (pageSize !== this.pageSize) {
+            const startIndex = this.shift + (this.pageNumber - 1) * this.pageSize
+            pageNumber = Math.floor(startIndex / pageSize) + 1
+            shift = startIndex % pageSize
+        }
+
+        const service = session.service
+        const endIndex = shift + pageNumber * pageSize
+        const requestedLimit = refresh ? endIndex : Math.min(endIndex, this.numberOfPlayers)
+        error.clear()
+
+        try {
+            if (refresh || requestedLimit > this.players.length) {
+                this.isLoading = true
+                loading.start()
+                const response = await service.fetchCurrentLeaderboard(true, Math.max(100, requestedLimit))
+                if (service !== session.service) {
+                    return
+                }
+                this.numberOfPlayers = response.numOfPlayers
+                this.players = response.leaderboard
+                this.title = response.treasureHuntName || "Leaderboard"
+            }
+
+            this.pageSize = pageSize
+            this.shift = Math.min(shift, this.getMaxShift())
+            this.pageNumber = Math.max(1, Math.min(pageNumber, this.getLastPageNumber()))
+        } catch (e) {
+            if (service === session.service) {
+                error.set(e)
+            }
+        } finally {
+            if (service === session.service) {
+                this.isLoading = false
+                this.display()
+            }
+        }
     },
 
     placeElement(index, tableBody) {
@@ -261,23 +263,11 @@ const leaderboard = {
 
         const completionTimeCell = document.createElement("td");
 
-        completionTimeCell.textContent = new Date(
-            player.completionTime
-        ).toLocaleString();
+        completionTimeCell.textContent = player.completionTime === 0 ?
+            "Incomplete" : new Date(player.completionTime).toLocaleString();
 
         row.append(indexCell, nameCell, scoreCell, completionTimeCell);
         tableBody.appendChild(row);
-    },
-
-    setStartIndex(newValue) {
-        this.startIndex = newValue
-        this.assertWithinBounds()
-        const currentPageNumber = this.getCurrentPageNumber()
-        document.getElementById(elements.buttons.firstPage   ).disabled = currentPageNumber === 1
-        document.getElementById(elements.buttons.previousPage).disabled = currentPageNumber === 1
-        const lastPageNumber = this.getLastPageNumber()
-        document.getElementById(elements.buttons.nextPage).disabled = currentPageNumber === lastPageNumber
-        document.getElementById(elements.buttons.lastPage).disabled = currentPageNumber === lastPageNumber
     }
 
 }
@@ -292,6 +282,7 @@ const loading = {
 
     start() {
 
+        disableIdVisibility(elements.blocks.huntRecovery)
         disableIdVisibility(elements.blocks.leaderboard)
         disableIdVisibility(elements.blocks.mainMenu)
         disableIdVisibility(elements.blocks.officialMenu)
@@ -341,7 +332,9 @@ const playerName = {
 
 const question = {
 
-    display(previousAnswerComment = null, scoreAdjustment = null) {
+    value: null,
+
+    display(currentValue, previousAnswerComment = null, scoreAdjustment = null) {
 
         const scoreDisplayed = document.getElementById(elements.texts.score)
         if (scoreAdjustment) {
@@ -352,65 +345,66 @@ const question = {
             scoreDisplayed.innerHTML = score
         }
 
-        const currentValue = this.get()
+        this.value = currentValue
+        answer.clear(currentValue.type)
 
-        const questionHtml = previousAnswerComment ? 
-            previousAnswerComment + "<br>" + currentValue.html : 
-            currentValue.html
-        document.getElementById(elements.paragraphs.question).innerHTML = questionHtml
+        const questionText = document.getElementById(elements.paragraphs.question)
+        questionText.innerHTML = currentValue.html
+        if (previousAnswerComment) {
+            questionText.prepend(document.createTextNode(previousAnswerComment), document.createElement("br"))
+        }
 
         const blockAnswerInput = document.getElementById(elements.blocks.answer)
         blockAnswerInput.replaceChildren()
 
-        function createClickableAnswer(text, onclick) {
-            const clickableAnswer = document.createElement("span")
-            const textAnswer = document.createElement("a")
-            textAnswer.innerText = text
-            clickableAnswer.appendChild(textAnswer)
-            clickableAnswer.onclick = onclick
-            return clickableAnswer
+        function addAnswerChoice(text, value) {
+            const label = document.createElement("label")
+            const radio = document.createElement("input")
+            radio.type = "radio"
+            radio.name = "answerChoice"
+            radio.addEventListener("change", () => answer.set(currentValue.type, value))
+            label.append(radio, text)
+            blockAnswerInput.appendChild(label)
         }
 
-        function createInput(type, listener) {
+        function createInput(type) {
             const input = document.createElement("input")
             input.type = type
+            input.className = "form-control app-input"
             input.placeholder = "Enter the answer"
+            input.setAttribute("aria-label", "Enter the answer")
             blockAnswerInput.appendChild(input)
-            addInputEventListener(input, listener)
             return input
         }
 
-        function createInputNumber(listener) {
-            return createInput("number", listener)
+        function createNumberInput(step) {
+            const input = createInput("number")
+            input.required = true
+            input.step = step
+            input.addEventListener("input", () => {
+                answer.set(currentValue.type, input.validity.valid ? input.valueAsNumber : null)
+            })
         }
 
         switch (currentValue.type) {
             case questionTypes.BOOLEAN:
-                blockAnswerInput.appendChild(createClickableAnswer("True",  () => answer.setBoolean(true)))
-                blockAnswerInput.appendChild(createClickableAnswer("False", () => answer.setBoolean(false)))
+                addAnswerChoice("True", true)
+                addAnswerChoice("False", false)
                 break
             case questionTypes.INTEGER:
-                const input = createInputNumber(reactToIntegerInput)
-                input.step = "1"
+                createNumberInput("1")
                 break
             case questionTypes.DECIMAL_FRACTION:
-                createInputNumber(reactToFractionInput)
+                createNumberInput("any")
                 break
             case questionTypes.SINGLE_CHOICE:
-                function addClickableAnswer(row, option) {
-                    row.appendChild(createClickableAnswer(option, () => answer.setChoice(option)))
+                for (const option of answer.validSingleChoiceValues) {
+                    addAnswerChoice(option, option)
                 }
-                const rowAB = document.createElement("div")
-                addClickableAnswer(rowAB, "A")
-                addClickableAnswer(rowAB, "B")
-                blockAnswerInput.appendChild(rowAB)
-                const rowCD = document.createElement("div")
-                addClickableAnswer(rowAB, "C")
-                addClickableAnswer(rowAB, "D")
-                blockAnswerInput.appendChild(rowCD)
                 break
             case questionTypes.TEXT:
-                createInput("text", reactToTextInput)
+                const input = createInput("text")
+                input.addEventListener("input", () => answer.setText(input.value))
                 break
         }
 
@@ -419,48 +413,32 @@ const question = {
         setIdVisibility(elements.buttons.skipQuestion, currentValue.canBeSkipped)
         enableIdVisibility(elements.blocks.question)
 
-    },
-
-    get() {
-        return JSON.parse(localStorage.getItem(localStorageKeys.question))
-    },
-
-    set(newValue) {
-        setItem(localStorageKeys.question, JSON.stringify(newValue))
     }
 
 }
 
 let score = 0
+let questionActionPending = false
 
 const session = {
 
-    service: new SessionService(),
+    service: null,
 
-    getId() {
-        return localStorage.getItem(localStorageKeys.sessionId)
+    restore() {
+        const officialId = localStorage.getItem(localStorageKeys.sessionId)
+        this.service = officialId ?
+            new SessionService(huntApiService, officialId) : SyntheticSessionService.resume()
     },
 
-    initServiceWithCurrentId() {
-        this.service = new SessionService(huntApiService, this.getId())
-    },
-
-    setId(newValue) {
-        setItem(localStorageKeys.sessionId, newValue)
-        this.initServiceWithCurrentId()
+    clear() {
+        this.service?.discard?.()
+        localStorage.removeItem(localStorageKeys.sessionId)
+        this.service = null
     }
 
 }
 
 document.addEventListener("DOMContentLoaded", () => init())
-
-function addInputEventListener(input, listener) {
-    input.addEventListener("input", event => listener(event.target.value))
-}
-
-function addInputEventListenerById(inputId, listener) {
-    addInputEventListener(document.getElementById(inputId), listener)
-}
 
 async function getAvailableHunts() {
     let result = []
@@ -482,7 +460,8 @@ function browseOfficialHunts() {
         .then(hunts => {
             hunts.forEach(hunt => {
                 const sectionIndividualHunt = document.createElement("div")
-                const  buttonIndividualHunt = document.createElement("button")
+                const buttonIndividualHunt = document.createElement("button")
+                buttonIndividualHunt.className = "button action-button"
                 buttonIndividualHunt.onclick = () => playOfficialHunt(hunt.uuid)
                 buttonIndividualHunt.innerText = hunt.name
                 sectionIndividualHunt.appendChild(buttonIndividualHunt)
@@ -494,10 +473,6 @@ function browseOfficialHunts() {
             displayMainMenu()
             error.set(e)
         })
-}
-
-function chooseAnswer(letter) {
-    answer.singleChoice = letter
 }
 
 function disableElementVisibility(element) {
@@ -554,6 +529,11 @@ function displayMainMenu() {
     document.getElementById(elements.texts.name).textContent = playerName.get()
 }
 
+function returnFromOfficialHunts() {
+    error.clear()
+    displayMainMenu()
+}
+
 function enableElementVisibility(element) {
     element.classList.remove(invisibilityClassName)
 }
@@ -571,131 +551,154 @@ function escapeEnterNameMenu() {
     }
 }
 
-function init() {
-
-    function continueWithoutHunt() {
-
-        Object.values(questionTypes).forEach(questionType => answer.clear(questionType))
-        session.setId(null)
-
-        if (stringHasContent(playerName.get())) {
-            displayMainMenu()
-        } else {
-            displayEnterNameMenuInescapable()
-        }
-
+function continueWithoutHunt() {
+    try {
+        session.clear()
+    } catch (e) {
+        error.set(e.message)
+        return
     }
 
-    if (session.getId()) {
-        session.initServiceWithCurrentId()
-        session.service.getCurrentScore().then(scoreResponse => {
-            score = scoreResponse.score
-            if (scoreResponse.completed) {
-                leaderboard.loadAndDisplay()
-            } else if (scoreResponse.timeRunOut || !question.get()) {
-                continueWithoutHunt()
-            } else {
-                question.display()
+    question.value = null
+    localStorage.removeItem(localStorageKeys.numberOfPlayers)
+    Object.values(questionTypes).forEach(questionType => answer.clear(questionType))
+    leaderboard.reset()
+    score = 0
+    latestLocationSharing = -1
+    error.clear()
+
+    disableIdVisibility(elements.blocks.huntRecovery)
+    disableIdVisibility(elements.blocks.leaderboard)
+    disableIdVisibility(elements.blocks.question)
+    displayStartMenu()
+}
+
+function displayStartMenu() {
+    if (stringHasContent(playerName.get())) {
+        displayMainMenu()
+    } else {
+        displayEnterNameMenuInescapable()
+    }
+}
+
+function init() {
+    for (const field of ["pageNumber", "pageSize", "shift"]) {
+        const input = document.getElementById(elements.inputs[field])
+        input.addEventListener("change", () => {
+            if (input.reportValidity()) {
+                leaderboard.updatePage({ [field]: input.valueAsNumber })
             }
         })
+    }
+
+    try {
+        localStorage.removeItem(localStorageKeys.question)
+        session.restore()
+    } catch (e) {
+        displayStartMenu()
+        error.set(e.message)
+        return
+    }
+
+    if (session.service) {
+        resumeHunt()
     } else {
         continueWithoutHunt()
     }
+}
 
-    //start
-    leaderboard.setStartIndex(0)
+async function loadCurrentQuestion({ message, scoreAdjustment } = {}) {
+    const response = await session.service.getCurrentQuestion()
+    if (response.completed) {
+        await leaderboard.loadAndDisplay()
+    } else {
+        question.display(response.question, message, scoreAdjustment)
+    }
+}
 
-    const inputPageNumber = document.getElementById(elements.inputs.pageNumber)
-    const inputPageSize   = document.getElementById(elements.inputs.pageSize)
-    const inputShift      = document.getElementById(elements.inputs.shift)
+function showHuntRecovery(failure) {
+    question.value = null
+    disableIdVisibility(elements.blocks.question)
+    loading.stop()
+    error.set(failure.message)
+    enableIdVisibility(elements.blocks.huntRecovery)
+}
 
-    inputPageNumber.value = leaderboard.getCurrentPageNumber()
-    inputPageSize.value   = leaderboard.pageSize
-    inputShift.value      = leaderboard.getShift()
-
-    function updateMaxValues() {
-        const maxPageNumber = leaderboard.getLastPageNumber()
-        inputPageNumber.max = maxPageNumber
-        if (Number(inputPageNumber.value) > maxPageNumber) {
-            inputPageNumber.value = maxPageNumber
-        }
-        const maxShift = leaderboard.pageSize - 1
-        inputShift.max = maxShift
-        if (Number(inputShift.value) > maxShift) {
-            inputShift.value = maxShift
-        }
+async function resumeHunt() {
+    if (loading.get() || !session.service) {
+        return
     }
 
-    updateMaxValues()
-
-    addInputEventListener(inputPageNumber, value => {
-        leaderboard.openPage(Number(value))
-    })
-    addInputEventListener(inputPageSize, value => {
-        leaderboard.pageSize = Number(value)
-        updateMaxValues()
-        leaderboard.display()
-    })
-    addInputEventListener(inputShift, value => {
-        leaderboard.setStartIndex(
-            (leaderboard.getCurrentPageNumber() - 1) * leaderboard.pageSize + Number(value)
-        )
-        updateMaxValues()
-        leaderboard.display()
-    })
-    //end
-
+    error.clear()
+    loading.start()
+    try {
+        const scoreResponse = await session.service.getCurrentScore()
+        score = scoreResponse.score
+        if (scoreResponse.completed) {
+            await leaderboard.loadAndDisplay()
+        } else if (scoreResponse.timeRunOut) {
+            continueWithoutHunt()
+        } else {
+            await loadCurrentQuestion()
+        }
+    } catch (e) {
+        showHuntRecovery(e)
+    }
 }
 
 function openFirstPage() {
-    leaderboard.openPage(1)
+    leaderboard.updatePage({ pageNumber: 1 })
 }
 
 function openLastPage() {
-    leaderboard.openPage(leaderboard.getLastPageNumber())
+    leaderboard.updatePage({ pageNumber: leaderboard.getLastPageNumber() })
 }
 
 function openNextPage() {
-    leaderboard.openPage(leaderboard.getCurrentPageNumber() + 1)
+    leaderboard.updatePage({ pageNumber: leaderboard.pageNumber + 1 })
 }
 
 function openPreviousPage() {
-    leaderboard.openPage(leaderboard.getCurrentPageNumber() - 1)
+    leaderboard.updatePage({ pageNumber: leaderboard.pageNumber - 1 })
 }
 
 function playOfficialHunt(huntId) {
-    loading.start()
-    huntApiService.joinHunt(huntId).then(activeHunt => {
-        session.setId(activeHunt.sessionId)
-        session.service.getNextQuestion()
-            .then(questionResponse => {
-                question.set(questionResponse.question)
-                question.display()
-            })
-    }).catch(e => {
-        error.set(e)
-        displayAvailableOfficialHuntsMenu()
-    })
+    return startHunt(async () => {
+        const activeHunt = await huntApiService.joinHunt(huntId)
+        setItem(localStorageKeys.sessionId, activeHunt.sessionId)
+        return new SessionService(huntApiService, activeHunt.sessionId)
+    }, displayAvailableOfficialHuntsMenu)
 }
 
 function playSyntheticHunt() {
-
+    return startHunt(() => SyntheticSessionService.start(playerName.get()), displayMainMenu)
 }
 
-function reactToFractionInput(newValue) {
-    answer.setFraction(newValue)
-}
+async function startHunt(createService, returnToMenu) {
+    if (loading.get() || session.service) {
+        return
+    }
 
-function reactToIntegerInput(newValue) {
-    answer.setInteger(newValue)
-}
+    error.clear()
+    loading.start()
+    try {
+        session.service = await createService()
+    } catch (e) {
+        returnToMenu()
+        error.set(e.message)
+        return
+    }
 
-function reactToTextInput(newValue) {
-    answer.setText(newValue)
+    score = 0
+    try {
+        await loadCurrentQuestion()
+    } catch (e) {
+        showHuntRecovery(e)
+    }
 }
 
 function refreshLeaderboard() {
-
+    leaderboard.loadAndDisplay()
 }
 
 function setIdVisibility(elementId, visible) {
@@ -715,27 +718,66 @@ function setItem(key, value) {
 }
 
 function skipQuestion() {
+    if (question.value?.canBeSkipped) {
+        return runQuestionAction(service => service.skipCurrentQuestion())
+    }
+}
 
-    const buttonSkipQuestion = document.getElementById(elements.buttons.skipQuestion)
-    buttonSkipQuestion.disabled = true
+function updateQuestionButtons() {
+    document.getElementById(elements.buttons.skipQuestion).disabled =
+        questionActionPending || !question.value?.canBeSkipped
+    document.getElementById(elements.buttons.submitAnswer).disabled =
+        questionActionPending || !question.value || !answer.isValid
+}
 
-    try {
-        session.service.skipCurrentQuestion().then(skipResponse => {
-            if (skipResponse.completed) {
-                leaderboard.loadAndDisplay()
-            } else {
-                session.service.getNextQuestion().then(questionResponse => {
-                    question.set(questionResponse.question)
-                    question.display(skipResponse.message, skipResponse.scoreAdjustment)
-                })
-            }
-        })
-    } catch (e) {
-        error.set(e)
-    } finally {
-        buttonSkipQuestion.disabled = false
+async function runQuestionAction(action, requiresLocation = false) {
+    const service = session.service
+    if (questionActionPending || !question.value || !service) {
+        return
     }
 
+    questionActionPending = true
+    updateQuestionButtons()
+    error.clear()
+
+    let actionSent = false
+    try {
+        if (requiresLocation && Date.now() - latestLocationSharing >= 30 * 1000) {
+            await shareCurrentLocation(service)
+        }
+        actionSent = true
+        const response = await action(service)
+        question.value = null
+        if (response.completed) {
+            await leaderboard.loadAndDisplay()
+        } else {
+            await loadCurrentQuestion(response)
+        }
+    } catch (e) {
+        if (!actionSent || (question.value && e instanceof TreasureHuntApiError)) {
+            error.set(e.message)
+        } else {
+            showHuntRecovery(e)
+        }
+    } finally {
+        questionActionPending = false
+        updateQuestionButtons()
+    }
+}
+
+async function shareCurrentLocation(service) {
+    if (!navigator.geolocation) {
+        throw new Error("Location access is unavailable in this browser.")
+    }
+    const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+            resolve,
+            failure => reject(new Error(failure.message || "Could not read your location.")),
+            { enableHighAccuracy: true, timeout: 20 * 1000, maximumAge: 0 }
+        )
+    })
+    await service.shareLocation(position.coords.latitude, position.coords.longitude)
+    latestLocationSharing = Date.now()
 }
 
 function stringHasContent(value) {
@@ -746,75 +788,16 @@ function stringHasContent(value) {
 }
 
 function submitAnswer() {
-
+    const currentQuestion = question.value
     const buttonSubmitAnswer = document.getElementById(elements.buttons.submitAnswer)
-    buttonSubmitAnswer.disabled = true
-
-    try {
-
-        function sendAnswer() {
-            session.service.sendAnswer(answer.get(question.get().type)).then(answerResponse => {
-                if (answerResponse.completed) {
-                    leaderboard.loadAndDisplay()
-                } else {
-                    session.service.getNextQuestion().then(questionResponse => {
-                        question.set(questionResponse.question)
-                        question.display(answerResponse.message, answerResponse.scoreAdjustment)
-                    })
-                }
-            })
-        }
-
-        const now = Date.now()
-        if (question.requiresLocation && now - latestLocationSharing >= 30 * 1000) {
-            navigator.permissions.query({
-                name: "geolocation"
-            }).then(permission => {
-                if (permission.state === "denied") {
-                    throw new Error("Location access is blocked.")
-                }
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        session.service.shareLocation(
-                            position.coords.latitude, 
-                            position.coords.longitude
-                        ).then(() => {
-                            latestLocationSharing = now
-                            sendAnswer()
-                        })
-                    },
-                    (error) => {
-                        let throwMessage = ""
-                        switch (error.code) {
-                            case error.PERMISSION_DENIED:
-                                throwMessage = "You must allow location access to continue"
-                                break
-
-                            case error.POSITION_UNAVAILABLE:
-                                throwMessage = "Location information unavailable"
-                                break
-
-                            case error.TIMEOUT:
-                                throwMessage = "Location request timed out"
-                                break
-                        }
-                        throw new Error(throwMessage)
-                    },
-                    {
-                        enableHighAccuracy: true,
-                        timeout: 20 * 1000,
-                        maximumAge: 0 // Cache is invalidated immediately
-                    }
-                );
-            })
-        } else {
-            sendAnswer()
-        }
-    } catch (e) {
-        error.set(e)
-        buttonSubmitAnswer.disabled = false
+    const numberInput = document.querySelector(`#${elements.blocks.answer} input[type="number"]`)
+    if (!currentQuestion || buttonSubmitAnswer.disabled || !answer.isValid ||
+        (numberInput && !numberInput.reportValidity())) {
+        return
     }
 
+    const answerValue = numberInput ? numberInput.valueAsNumber : answer.get(currentQuestion.type)
+    return runQuestionAction(service => service.sendAnswer(answerValue), currentQuestion.requiresLocation)
 }
 
 function submitEnterNameForm(form) {

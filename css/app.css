@@ -1,22 +1,128 @@
-table {
-    border-collapse: collapse;
+.app-content {
+    margin-top: 36px;
+    overflow-wrap: anywhere;
 }
 
-th, td {
+.app-actions,
+.app-answer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.app-actions {
+    margin-top: 16px;
+}
+
+.app-hunt-list {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+}
+
+.app-content .button {
+    max-width: 100%;
+    text-align: center;
+}
+
+.button:disabled {
+    opacity: 0.6;
+    cursor: default;
+    transform: none;
+}
+
+.app-input,
+.app-question,
+.app-page-settings {
+    max-width: 590px;
+}
+
+.app-content .form-control {
+    min-height: 38px;
+}
+
+.app-content .form-control:focus-visible,
+.app-table:focus-visible {
+    outline: 3px solid black;
+    outline-offset: 3px;
+}
+
+.app-question img {
+    max-width: 100%;
+    height: auto;
+}
+
+.app-answer label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: white;
+    color: #2f2f2f;
+    cursor: pointer;
+}
+
+.app-answer input[type="radio"] {
+    margin: 0;
+    accent-color: #9c4600;
+}
+
+.app-table {
+    margin-top: 16px;
+    overflow-x: auto;
+    border-radius: 8px;
+    background: white;
+    color: #2f2f2f;
+    font-weight: 400;
+}
+
+.app-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.app-table th,
+.app-table td {
     padding: 12px 16px;
     text-align: left;
     border-bottom: 1px solid #ddd;
 }
 
-th {
-    background: #f5f5f5;
+.app-table th {
+    background: #fff0d6;
 }
 
-td:nth-child(3),
-th:nth-child(3) {
+.app-table :is(th, td):is(:first-child, :nth-child(3)) {
+    white-space: nowrap;
+}
+
+.app-table :is(th, td):nth-child(3) {
     text-align: right;
 }
 
-tr:first-child td {
+.app-table tbody tr:first-child {
     font-weight: bold;
+}
+
+.app-page-settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0 12px;
+}
+
+.app-error {
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: white;
+    color: #9a1b1b;
+}
+
+@media (max-width: 480px) {
+    .app-table th,
+    .app-table td {
+        padding-inline: 8px;
+    }
 }

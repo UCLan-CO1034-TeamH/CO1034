@@ -5,8 +5,8 @@ class SessionService {
         this.sessionId = sessionId
     }
 
-    getNextQuestion() {
-        return this.huntApiService.getNextQuestion(this.sessionId)
+    getCurrentQuestion() {
+        return this.huntApiService.getCurrentQuestion(this.sessionId)
     }
 
     sendAnswer(answer) {

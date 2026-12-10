@@ -10,6 +10,8 @@ const fetchCurrentLeaderboard = "/leaderboard"
 
 const punctuactionMarks = [".", "!", "?"]
 
+class TreasureHuntApiError extends Error {}
+
 class TreasureHuntApiService {
 
     constructor(playerNameGetter, resolveHook) {
@@ -30,7 +32,7 @@ class TreasureHuntApiService {
                     errorMessage
                 sum += index < response.errorMessages.length - 1 ? "; " : "."
             });
-            throw new Error(sum)
+            throw new TreasureHuntApiError(sum)
         }
     }
 
@@ -51,7 +53,7 @@ class TreasureHuntApiService {
         )
     }
 
-    getNextQuestion(sessionId) {
+    getCurrentQuestion(sessionId) {
         return this.useGet(
             "/question",
             (response) => new QuestionResponse(

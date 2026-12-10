@@ -12,7 +12,8 @@ async function myFetch(url, method, body, pathVariables = []) {
 
     const response = await fetch(finalUrl, {
         method: method,
-        body: body
+        body: body,
+        cache: "no-store"
     })
 
     return response.json()
