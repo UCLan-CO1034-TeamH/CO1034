@@ -225,6 +225,37 @@ textarea.form-control {
     /* font-weight: bold; */
 }
 
+.social-links {
+    flex-shrink: 0;
+    color: black;
+    font-size: 13px;
+}
+
+.social-links p {
+    margin: 0 0 4px;
+}
+
+.social-link-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.social-link-list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    color: inherit;
+}
+
+.social-link-list a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
 @media (max-width: 760px) {
     .page {
     padding: 22px 24px 30px;
@@ -267,6 +298,19 @@ textarea.form-control {
     width: min(100%, 300px);
     max-width: none;
     justify-self: start;
+    }
+
+    .landing-footer {
+        flex-wrap: wrap;
+        row-gap: 16px;
+    }
+
+    .landing-footer .copyright {
+        flex: 1;
+    }
+
+    .social-links {
+        flex-basis: 100%;
     }
 
 }
