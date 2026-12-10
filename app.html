@@ -67,8 +67,8 @@
 
           <div id="blockHuntRecovery" class="hidden">
             <div class="app-actions">
-              <button class="button action-button" onclick="resumeHunt()">Retry loading hunt</button>
-              <button class="button action-button" onclick="continueWithoutHunt()">⬅️ Return to main menu</button>
+              <button class="button action-button" id="retryHunt" onclick="resumeHunt()">Retry loading hunt</button>
+              <button class="button action-button" id="leaveHunt" onclick="continueWithoutHunt()">⬅️ Return to main menu</button>
             </div>
           </div>
 
@@ -80,12 +80,14 @@
             <div class="app-actions">
               <button class="button action-button" id="skipQuestion" onclick="skipQuestion()">💨 Skip question</button>
               <button class="button action-button" id="submitAnswer" onclick="submitAnswer()">✔️ Submit answer</button>
+              <button class="button action-button" id="scanQr" type="button" onclick="openClueScanner()">Scan QR code</button>
             </div>
           </div>
 
           <div id="blockLeaderboard" class="hidden">
-            <h2 class="section-title" id="leaderboardTitle">Leaderboard</h2>
-            <p>Your score: <span id="leaderboardScore"></span></p>
+            <h2 class="section-title">Hunt complete!</h2>
+            <p role="status">Final score: <span id="leaderboardScore"></span></p>
+            <h3 id="leaderboardTitle">Leaderboard</h3>
             <div class="app-actions">
               <button class="button action-button" onclick="refreshLeaderboard()">🔄 Refresh leaderboard</button>
               <button class="button action-button" onclick="continueWithoutHunt()">⬅️ Return to main menu</button>
@@ -105,29 +107,26 @@
               </table>
             </div>
 
-            <div class="app-page-settings">
-              <label class="field" for="shift">
-                <span class="field-label">Enter the start index for a page:</span>
-                <input class="form-control" id="shift" type="number" min="0" max="9" step="1" required />
-              </label>
-
-              <label class="field" for="pageSize">
-                <span class="field-label">Enter page size:</span>
-                <input class="form-control" id="pageSize" type="number" min="1" max="100" step="1" required />
-              </label>
-
-              <label class="field" for="pageNumber">
-                <span class="field-label">Enter the page number to open:</span>
-                <input class="form-control" id="pageNumber" type="number" min="1" max="1" step="1" required />
-              </label>
-            </div>
-
             <div class="app-actions">
-              <button class="button action-button" id="firstPage" onclick="openFirstPage()">⏪ First</button>
               <button class="button action-button" id="previousPage" onclick="openPreviousPage()">◀️ Previous</button>
+              <span id="leaderboardPage" role="status"></span>
               <button class="button action-button" id="nextPage" onclick="openNextPage()">▶️ Next</button>
-              <button class="button action-button" id="lastPage" onclick="openLastPage()">⏩ Last</button>
             </div>
+
+            <details class="app-page-options">
+              <summary>Page settings</summary>
+              <div class="app-page-settings">
+                <label class="field" for="pageSize">
+                  <span class="field-label">Players per page</span>
+                  <input class="form-control" id="pageSize" type="number" min="1" max="100" step="1" required />
+                </label>
+
+                <label class="field" for="pageNumber">
+                  <span class="field-label">Go to page</span>
+                  <input class="form-control" id="pageNumber" type="number" min="1" max="1" step="1" required />
+                </label>
+              </div>
+            </details>
           </div>
 
           <p id="error" class="error app-error hidden" role="alert"></p>
@@ -145,6 +144,24 @@
       </footer>
     </main>
 
+    <dialog class="app-qr-dialog" id="qrScanner" aria-labelledby="qrScannerTitle">
+      <h2 class="section-title" id="qrScannerTitle">Scan a clue</h2>
+      <p>Point your camera at the QR code or choose an image that contains it.</p>
+      <button class="button action-button" id="qrCamera" type="button" autofocus>Use camera</button>
+      <label class="field" for="qrImage">Choose an image</label>
+      <input id="qrImage" type="file" accept="image/*" />
+      <video class="app-qr-preview" id="qrPreview" muted playsinline hidden></video>
+      <p id="qrStatus" role="status"></p>
+      <p class="app-qr-result" id="qrResult" hidden></p>
+      <div class="app-actions">
+        <a class="button action-button hidden" id="qrLink" target="_blank" rel="noopener noreferrer">Open scanned link</a>
+        <button class="button action-button hidden" id="qrUseAnswer" type="button">Use as answer</button>
+        <form method="dialog">
+          <button class="button action-button" type="submit">Close</button>
+        </form>
+      </div>
+    </dialog>
+
     <!-- <script src="js/app.js" type="module"></script> -->
      <script src="js/utils/http.js"></script>
      <script src="js/hunt/ActiveHunt.js"></script>
@@ -155,8 +172,9 @@
      <script src="js/hunt/Question.js"></script>
      <script src="js/api/TreasureHuntApi.js"></script>
       <script src="js/SessionService.js"></script>
-      <script src="js/SyntheticSessionService.js"></script>
-      <script src="js/app.js"></script>
+       <script src="js/SyntheticSessionService.js"></script>
+       <script src="js/qrScanner.js"></script>
+       <script src="js/app.js"></script>
 
   </body>
 

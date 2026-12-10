@@ -11,6 +11,7 @@ const fetchCurrentLeaderboard = "/leaderboard"
 const punctuactionMarks = [".", "!", "?"]
 
 class TreasureHuntApiError extends Error {}
+class TreasureHuntExpiredError extends TreasureHuntApiError {}
 
 class TreasureHuntApiService {
 
@@ -25,6 +26,9 @@ class TreasureHuntApiService {
             this.resolveHook()
             return responseToContentMapper(response)
         } else {
+            if (response.errorMessages.some(message => /run out of time/i.test(message))) {
+                throw new TreasureHuntExpiredError("Time ran out for this hunt.")
+            }
             let sum = ""
             response.errorMessages.forEach((errorMessage, index) => {
                 sum += punctuactionMarks.includes(errorMessage.at(-1)) ? 

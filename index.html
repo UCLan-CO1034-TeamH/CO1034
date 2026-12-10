@@ -4,7 +4,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Welcome | TreasurePleasure</title>
+    <title>TreasurePleasure | Mobile Treasure Hunts in Cyprus</title>
+    <meta name="description" content="Play TreasurePleasure, a mobile treasure hunt in Cyprus. Solve real-world clues, earn points and see how you rank. Try a practice hunt in your browser." />
+    <link rel="canonical" href="https://uclan-co1034-teamh.github.io/CO1034/" />
 
     <link rel="stylesheet" href="css/style.css" />
   </head>
@@ -12,16 +14,13 @@
   <body>
     <main class="page">
       <header class="site-header">
-        <div class="logo" aria-label="Border Buddy">
+        <div class="logo" role="img" aria-label="TreasurePleasure">
           <span class="logo-left logo-part">Treasure</span>
           <span class="logo-right logo-part">Pleasure</span>
         </div>
 
         <span>
-          <button class="button header-button" type="button">
-            About us
-          </button>
-
+          <a href="#about-us" class="button header-button">About us</a>
           <a href="#social-links" class="button header-button">Follow us</a>
         </span>
 
@@ -29,98 +28,63 @@
 
       <section class="hero">
         <h1 class="hero-title">
-          Hunting a treasure<br />
-          should be enjoyable.
+          Explore Cyprus with a treasure hunt
         </h1>
 
         <p class="hero-subtitle">
-          We provide the best experience.<br />
-          Try the app now.
+          Follow real-world clues, solve them on your phone, and see how you rank.
         </p>
 
         <div class="action-area">
           <div class="action-buttons">
-            <button class="button action-button" type="button">
-              Launch the app
-            </button>
+            <a href="app.html" class="button action-button">Launch the app</a>
           </div>
         </div>
 
       </section>
 
       <section class="information">
-        <div class="info-row">
-          <div>
-            <h2 class="section-title">What is required from the current page?</h2>
-
-            <p class="section-copy">
-              The page you're viewing right now is the landing page. It includes information about the project and
-              the team. The landing page is designed in a way that promotes your app to be used by the wider
-              public, rather than just the university's (UCLan Cyprus) course members.
-            </p>
-          </div>
-
-        </div>
-
-        <div class="broker-section">
-
-          <h2 class="section-title">The web app is here</h2>
-
+        <div>
+          <h2 class="section-title">How to play</h2>
           <p class="section-copy">
-            Use the buttons placed above to open the web app for Treasure Hunt. It provides a convenient User
-            Interface for using the Treasure Hunt API (provided by the university) to play the game.
+            Launch TreasurePleasure in your browser and choose an official hunt. Solve clues one at a time
+            to earn points. Some clues require you to be at the right location. When the hunt is over,
+            check your final score and see where you finished on the leaderboard. You can try a practice
+            game first to get a feel for the controls.
           </p>
-
         </div>
 
-        <div class="broker-section">
-
-          <h2 class="section-title">Testing is easy and robust</h2>
-
+        <div class="broker-section" id="about-us">
+          <h2 class="section-title">Meet the team</h2>
           <p class="section-copy">
-            Use the testing page to validate the workflow of the app for correctness.
+            TreasurePleasure was built by a student team at UCLan Cyprus.
           </p>
-
-        </div>
-
-        <div class="broker-section">
-
-          <h2 class="section-title">Versioning is controlled</h2>
-
-          <div class="section-copy">
-            <a>
-              See the current state and the history of changes in our
-            </a>
-            <a href="https://github.com/UCLan-CO1034-TeamH/CO1034">
-              repository on GitHub</a><a>.</a>
-
-          </div>
-
-        </div>
-
-        <div class="broker-section">
-
-          <h2 class="section-title">We are a team</h2>
-
+          <ul>
+            <li>Vsevolod Maslov: app development and testing</li>
+            <li>Nikos Christofi: team-section planning</li>
+            <li>Christos Nikolaou: landing-page planning and repository setup</li>
+            <li>Pranav: social links and landing-page navigation</li>
+            <li>Preetika Kaur, Rifat Islam and Rokibul Hassan Romel: project team members</li>
+          </ul>
           <p class="section-copy">
-            We unanimously assign roles and tasks to work as a whole. See the details below.
+            See how we <a href="test.html">tested the app</a> or browse the
+            <a href="https://github.com/UCLan-CO1034-TeamH/CO1034">project on GitHub</a>.
           </p>
-
         </div>
 
       </section>
 
       <footer class="site-footer landing-footer">
         <div>
-          <div class="logo" aria-label="Border Buddy">
+          <div class="logo" aria-hidden="true">
             <span class="logo-left logo-part">T</span>
             <span class="logo-right logo-part">P</span>
           </div>
         </div>
         <span class="copyright">
-          <a>This work is licensed under the </a>
+          This work is licensed under the
           <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>
-          <a>license.</a>
+          license.
         </span>
         <div class="social-links" id="social-links">
           <p>Follow us on:</p>

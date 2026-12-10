@@ -74,18 +74,18 @@ const elements = {
     },
     buttons: {
         escapeEnterNameMenu: "escapeEnterNameMenu",
-        firstPage:    "firstPage",
-        lastPage:     "lastPage",
+        leaveHunt:    "leaveHunt",
         nextPage:     "nextPage",
         previousPage: "previousPage",
+        retryHunt:    "retryHunt",
+        scanQr:       "scanQr",
         skipQuestion: "skipQuestion",
         submitAnswer: "submitAnswer"
     },
     inputs: {
         name:       "inputName",
         pageNumber: "pageNumber",
-        pageSize:   "pageSize",
-        shift:      "shift"
+        pageSize:   "pageSize"
     },
     paragraphs: {
         error: "error",
@@ -98,6 +98,7 @@ const elements = {
         }
     },
     texts: {
+        leaderboardPage: "leaderboardPage",
         leaderboardScore: "leaderboardScore",
         leaderboardTitle: "leaderboardTitle",
         name: "textName",
@@ -130,8 +131,6 @@ const error = {
 
 }
 
-let latestLocationSharing = -1
-
 const leaderboard = {
 
     isLoading: false,
@@ -140,7 +139,6 @@ const leaderboard = {
     pageNumber: 1,
     pageSize: 10,
     players: [],
-    shift: 0,
 
     reset() {
         this.isLoading = false
@@ -149,16 +147,11 @@ const leaderboard = {
         this.pageNumber = 1
         this.pageSize = 10
         this.players = []
-        this.shift = 0
         document.getElementById(elements.tables.bodies.leaderboard).replaceChildren()
     },
 
     getLastPageNumber() {
-        return Math.max(1, Math.ceil((this.numberOfPlayers - this.shift) / this.pageSize))
-    },
-
-    getMaxShift() {
-        return Math.max(0, Math.min(this.pageSize - 1, this.numberOfPlayers - 1))
+        return Math.max(1, Math.ceil(this.numberOfPlayers / this.pageSize))
     },
 
     display() {
@@ -167,7 +160,7 @@ const leaderboard = {
         const tableBody = document.getElementById(elements.tables.bodies.leaderboard)
         tableBody.replaceChildren()
 
-        const startIndex = this.shift + (this.pageNumber - 1) * this.pageSize
+        const startIndex = (this.pageNumber - 1) * this.pageSize
         const endIndex = Math.min(startIndex + this.pageSize, this.players.length)
         for (let index = startIndex; index < endIndex; index++) {
             this.placeElement(index, tableBody)
@@ -180,16 +173,10 @@ const leaderboard = {
         inputPageNumber.value = this.pageNumber
         inputPageNumber.disabled = !hasPlayers
 
-        const inputShift = document.getElementById(elements.inputs.shift)
-        inputShift.max = this.getMaxShift()
-        inputShift.value = this.shift
-        inputShift.disabled = !hasPlayers
-
+        document.getElementById(elements.texts.leaderboardPage).textContent = `Page ${this.pageNumber} of ${lastPageNumber}`
         document.getElementById(elements.inputs.pageSize).value = this.pageSize
-        document.getElementById(elements.buttons.firstPage).disabled = this.pageNumber === 1
         document.getElementById(elements.buttons.previousPage).disabled = this.pageNumber === 1
         document.getElementById(elements.buttons.nextPage).disabled = this.pageNumber === lastPageNumber
-        document.getElementById(elements.buttons.lastPage).disabled = this.pageNumber === lastPageNumber
 
         loading.stop()
         enableIdVisibility(elements.blocks.leaderboard)
@@ -202,7 +189,6 @@ const leaderboard = {
     async updatePage({
         pageNumber = this.pageNumber,
         pageSize = this.pageSize,
-        shift = this.shift,
         refresh = false
     }) {
         if (this.isLoading || !session.service) {
@@ -210,13 +196,12 @@ const leaderboard = {
         }
 
         if (pageSize !== this.pageSize) {
-            const startIndex = this.shift + (this.pageNumber - 1) * this.pageSize
+            const startIndex = (this.pageNumber - 1) * this.pageSize
             pageNumber = Math.floor(startIndex / pageSize) + 1
-            shift = startIndex % pageSize
         }
 
         const service = session.service
-        const endIndex = shift + pageNumber * pageSize
+        const endIndex = pageNumber * pageSize
         const requestedLimit = refresh ? endIndex : Math.min(endIndex, this.numberOfPlayers)
         error.clear()
 
@@ -234,7 +219,6 @@ const leaderboard = {
             }
 
             this.pageSize = pageSize
-            this.shift = Math.min(shift, this.getMaxShift())
             this.pageNumber = Math.max(1, Math.min(pageNumber, this.getLastPageNumber()))
         } catch (e) {
             if (service === session.service) {
@@ -363,6 +347,7 @@ const question = {
             const radio = document.createElement("input")
             radio.type = "radio"
             radio.name = "answerChoice"
+            radio.value = value
             radio.addEventListener("change", () => answer.set(currentValue.type, value))
             label.append(radio, text)
             blockAnswerInput.appendChild(label)
@@ -565,7 +550,6 @@ function continueWithoutHunt() {
     Object.values(questionTypes).forEach(questionType => answer.clear(questionType))
     leaderboard.reset()
     score = 0
-    latestLocationSharing = -1
     error.clear()
 
     disableIdVisibility(elements.blocks.huntRecovery)
@@ -583,7 +567,7 @@ function displayStartMenu() {
 }
 
 function init() {
-    for (const field of ["pageNumber", "pageSize", "shift"]) {
+    for (const field of ["pageNumber", "pageSize"]) {
         const input = document.getElementById(elements.inputs[field])
         input.addEventListener("change", () => {
             if (input.reportValidity()) {
@@ -621,8 +605,11 @@ function showHuntRecovery(failure) {
     question.value = null
     disableIdVisibility(elements.blocks.question)
     loading.stop()
+    const expired = failure instanceof TreasureHuntExpiredError
+    setIdVisibility(elements.buttons.retryHunt, !expired)
     error.set(failure.message)
     enableIdVisibility(elements.blocks.huntRecovery)
+    document.getElementById(expired ? elements.buttons.leaveHunt : elements.buttons.retryHunt).focus()
 }
 
 async function resumeHunt() {
@@ -638,21 +625,13 @@ async function resumeHunt() {
         if (scoreResponse.completed) {
             await leaderboard.loadAndDisplay()
         } else if (scoreResponse.timeRunOut) {
-            continueWithoutHunt()
+            showHuntRecovery(new TreasureHuntExpiredError("Time ran out for this hunt."))
         } else {
             await loadCurrentQuestion()
         }
     } catch (e) {
         showHuntRecovery(e)
     }
-}
-
-function openFirstPage() {
-    leaderboard.updatePage({ pageNumber: 1 })
-}
-
-function openLastPage() {
-    leaderboard.updatePage({ pageNumber: leaderboard.getLastPageNumber() })
 }
 
 function openNextPage() {
@@ -719,16 +698,60 @@ function setItem(key, value) {
 }
 
 function skipQuestion() {
-    if (question.value?.canBeSkipped) {
+    if (questionActionPending || !question.value?.canBeSkipped) {
+        return
+    }
+
+    const { skipScore } = question.value
+    const scoreMessage = Number.isFinite(skipScore) ?
+        `Score change: ${new Intl.NumberFormat(undefined, { signDisplay: "exceptZero" }).format(skipScore)} points.` :
+        "Skipping may change your score."
+    if (window.confirm(`Skip this question? ${scoreMessage}`)) {
         return runQuestionAction(service => service.skipCurrentQuestion())
     }
 }
 
 function updateQuestionButtons() {
+    document.getElementById(elements.buttons.scanQr).disabled =
+        questionActionPending || !question.value
     document.getElementById(elements.buttons.skipQuestion).disabled =
         questionActionPending || !question.value?.canBeSkipped
     document.getElementById(elements.buttons.submitAnswer).disabled =
         questionActionPending || !question.value || !answer.isValid
+}
+
+function openClueScanner() {
+    const currentQuestion = question.value
+    if (questionActionPending || !currentQuestion) {
+        return
+    }
+
+    qrScanner.open(value => {
+        if (question.value !== currentQuestion) {
+            return null
+        }
+
+        const answerBlock = document.getElementById(elements.blocks.answer)
+        const input = answerBlock.querySelector('input:not([type="radio"])')
+        if (input) {
+            const candidate = input.cloneNode()
+            candidate.value = value
+            if (!stringHasContent(candidate.value) || !candidate.validity.valid) {
+                return null
+            }
+            input.value = candidate.value
+            input.dispatchEvent(new Event("input"))
+            return input
+        }
+
+        const choices = answerBlock.querySelectorAll('input[type="radio"]')
+        const choice = Array.from(choices).find(radio => radio.value.toLowerCase() === value.toLowerCase())
+        if (choice) {
+            choice.checked = true
+            choice.dispatchEvent(new Event("change"))
+        }
+        return choice
+    })
 }
 
 async function runQuestionAction(action, requiresLocation = false) {
@@ -743,7 +766,7 @@ async function runQuestionAction(action, requiresLocation = false) {
 
     let actionSent = false
     try {
-        if (requiresLocation && Date.now() - latestLocationSharing >= 30 * 1000) {
+        if (requiresLocation) {
             await shareCurrentLocation(service)
         }
         actionSent = true
@@ -757,7 +780,8 @@ async function runQuestionAction(action, requiresLocation = false) {
             await loadCurrentQuestion(response.message, previousScore)
         }
     } catch (e) {
-        if (!actionSent || (question.value && e instanceof TreasureHuntApiError)) {
+        const canStayOnQuestion = !actionSent || (question.value && e instanceof TreasureHuntApiError)
+        if (canStayOnQuestion && !(e instanceof TreasureHuntExpiredError)) {
             error.set(e.message)
         } else {
             showHuntRecovery(e)
@@ -775,12 +799,16 @@ async function shareCurrentLocation(service) {
     const position = await new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(
             resolve,
-            failure => reject(new Error(failure.message || "Could not read your location.")),
+            failure => {
+                const message = failure.code === failure.PERMISSION_DENIED ?
+                    "Location access is blocked. Allow location for this site in your browser’s site settings, then submit again." :
+                    failure.message || "Could not read your location."
+                reject(new Error(message))
+            },
             { enableHighAccuracy: true, timeout: 20 * 1000, maximumAge: 0 }
         )
     })
     await service.shareLocation(position.coords.latitude, position.coords.longitude)
-    latestLocationSharing = Date.now()
 }
 
 function stringHasContent(value) {

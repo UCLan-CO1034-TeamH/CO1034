@@ -136,6 +136,20 @@ const unitTests = [
         }
     )],
 
+    ["An expired session is distinguished from a retryable answer error", () => checkApiCall(
+        "/answer", { session: "test-session", answer: "A" },
+        { status: "ERROR", errorMessages: ["Finished session. The specified session has run out of time."] },
+        async (service, session) => {
+            try {
+                await session.sendAnswer("A")
+            } catch (e) {
+                assertEqual(e instanceof TreasureHuntExpiredError, true, "Expired session error type")
+                return
+            }
+            throw new Error("Expected the answer to be rejected")
+        }
+    )],
+
     ["API errors keep both messages and do not call the success hook", () => checkApiCall(
         "/start", { player: "Pat & Sam", app: "TreasurePleasure", "treasure-hunt-id": "hunt-1" },
         { status: "ERROR", errorMessages: ["Missing player!", "Missing app."] },
