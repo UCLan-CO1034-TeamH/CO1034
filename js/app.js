@@ -98,6 +98,7 @@ const elements = {
         }
     },
     texts: {
+        leaderboardScore: "leaderboardScore",
         leaderboardTitle: "leaderboardTitle",
         name: "textName",
         score: "score"
@@ -162,6 +163,7 @@ const leaderboard = {
 
     display() {
         document.getElementById(elements.texts.leaderboardTitle).textContent = this.title
+        document.getElementById(elements.texts.leaderboardScore).textContent = score
         const tableBody = document.getElementById(elements.tables.bodies.leaderboard)
         tableBody.replaceChildren()
 
@@ -334,15 +336,14 @@ const question = {
 
     value: null,
 
-    display(currentValue, previousAnswerComment = null, scoreAdjustment = null) {
+    display(currentValue, previousAnswerComment = null, previousScore = score) {
 
         const scoreDisplayed = document.getElementById(elements.texts.score)
-        if (scoreAdjustment) {
-            scoreDisplayed.innerHTML = "<s>" + score + "</s> → "
-            score += scoreAdjustment
-            scoreDisplayed.innerHTML += score
-        } else {
-            scoreDisplayed.innerHTML = score
+        scoreDisplayed.textContent = score
+        if (previousScore !== score) {
+            const oldScore = document.createElement("s")
+            oldScore.textContent = previousScore
+            scoreDisplayed.prepend(oldScore, " → ")
         }
 
         this.value = currentValue
@@ -607,12 +608,12 @@ function init() {
     }
 }
 
-async function loadCurrentQuestion({ message, scoreAdjustment } = {}) {
+async function loadCurrentQuestion(message, previousScore) {
     const response = await session.service.getCurrentQuestion()
     if (response.completed) {
         await leaderboard.loadAndDisplay()
     } else {
-        question.display(response.question, message, scoreAdjustment)
+        question.display(response.question, message, previousScore)
     }
 }
 
@@ -747,11 +748,13 @@ async function runQuestionAction(action, requiresLocation = false) {
         }
         actionSent = true
         const response = await action(service)
+        const previousScore = score
+        score += response.scoreAdjustment ?? 0
         question.value = null
         if (response.completed) {
             await leaderboard.loadAndDisplay()
         } else {
-            await loadCurrentQuestion(response)
+            await loadCurrentQuestion(response.message, previousScore)
         }
     } catch (e) {
         if (!actionSent || (question.value && e instanceof TreasureHuntApiError)) {

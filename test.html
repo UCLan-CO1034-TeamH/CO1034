@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Testing | TreasurePleasure</title>
+
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/app.css" />
+
+    <style>
+      .acceptance-table table {
+        table-layout: fixed;
+        line-height: 1.4;
+      }
+
+      .acceptance-table tr > :first-child {
+        width: 4.5rem;
+      }
+
+      .acceptance-table :is(th, td):last-child {
+        text-align: left;
+        white-space: normal;
+      }
+
+      .acceptance-table td {
+        font-weight: normal;
+        overflow-wrap: anywhere;
+        vertical-align: top;
+      }
+
+      .acceptance-label {
+        display: none;
+      }
+
+      @media (max-width: 600px) {
+        .acceptance-table {
+          background: none;
+          border-radius: 0;
+        }
+
+        .acceptance-table thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+
+        .acceptance-table :is(table, tbody, tr, th, td) {
+          display: block;
+        }
+
+        .acceptance-table tbody tr {
+          overflow: hidden;
+          border-radius: 8px;
+          background: white;
+        }
+
+        .acceptance-table tbody tr + tr {
+          margin-top: 12px;
+        }
+
+        .acceptance-table tr > :first-child {
+          width: auto;
+        }
+
+        .acceptance-table :is(th, td) {
+          padding: 10px 12px;
+        }
+
+        .acceptance-table td:last-child {
+          border-bottom: 0;
+        }
+
+        .acceptance-label {
+          display: block;
+          margin-bottom: 4px;
+          font-weight: bold;
+        }
+
+        .acceptance-table th .acceptance-label {
+          display: inline;
+        }
+      }
+    </style>
+
+  </head>
+
+  <body>
+    <main class="page">
+      <header class="site-header">
+        <div class="logo">
+          <span class="logo-left logo-part">Treasure</span>
+          <span class="logo-right logo-part">Pleasure</span>
+        </div>
+        <div>
+          <a class="button header-button" href="index.html">🏠 Back to home</a>
+          <a class="button header-button" href="app.html"  >📱 Open the app</a>
+        </div>
+      </header>
+
+      <section class="hero">
+        <h1 class="hero-title">Testing</h1>
+      </section>
+
+      <section class="broker-section">
+        <h2 class="section-title">Unit tests</h2>
+        <button class="button action-button run-tests" type="button" onclick="runUnitTests()">Run unit tests</button>
+        <p id="unitTestSummary" role="status">Click the button to generate results.</p>
+        <ol id="unitTestResults"></ol>
+      </section>
+
+      <section class="broker-section">
+        <h2 class="section-title">Testing API checks</h2>
+        <p>
+          Verify interaction with the
+          <a href="https://codecyprus.org/th/testing">Code Cyprus Treasure Hunt Testing API</a>.
+        </p>
+        <button class="button action-button run-tests" type="button" onclick="runTestingApiTests()">Run Testing API checks</button>
+        <p id="testingApiSummary" role="status">Click the button to generate results.</p>
+        <ol id="testingApiResults"></ol>
+        <noscript><p>Enable JavaScript to run the automated tests.</p></noscript>
+      </section>
+
+      <section class="broker-section">
+
+        <h2 class="section-title" id="acceptanceTitle">User acceptance test plan</h2>
+
+        <div class="app-table acceptance-table">
+          <table role="table" aria-labelledby="acceptanceTitle">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Case</th>
+                <th scope="col" role="columnheader">Steps and expected result</th>
+                <th scope="col" role="columnheader">Observed result</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>01</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Enter spaces as a name, then enter a name with spaces at each end. The first is rejected; the main menu greets the player by the trimmed name.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Pass. A blank-name alert appeared; the menu greeted “QA Player”.
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>02</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Start a synthetic game. Submit a wrong answer, then the correct one. The wrong answer keeps the same question and deducts points; the correct answer advances and adds points.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Pass. The Boolean question stayed on screen at −2; the correct answer advanced at 8.
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>03</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Check Boolean, integer, decimal, multiple-choice and text questions. Submit starts disabled; matching input enables it. A fractional integer and whitespace-only text are rejected.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Pass. All five controls enabled Submit for valid input. The integer field rejected 1.5, and the text field rejected spaces.
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>04</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Skip a synthetic question, then reload the page mid-game. The skip deducts points and moves on; reloading resumes at the same question and score.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Pass. Skipping took the score from 8 to 3; reload restored the decimal question at 3.
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>05</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Finish two synthetic games with different scores. Check the final score, set the leaderboard page size to one, and use Next and Previous. The higher score appears first and navigation stops at the bounds.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Pass. Scores of 33 and −25 appeared in that order. Previous and Next were disabled at their respective bounds.
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>06</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Play at phone width, then tab through the answer controls on a desktop. The question and actions fit the screen, and a keyboard user can select and submit an answer.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Pass in emulation. The question fit at 390 px. Tab, arrow keys and Enter selected and submitted a Boolean answer on desktop.
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>07</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Browse official games and try joining the sample hunt with a name already in use. The list shows started hunts, and the error lets the player return to name selection and retry.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Pass in browser checks. The live list showed the sample hunt. With controlled responses, the future hunt stayed hidden and changing the duplicate name allowed entry.
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>08</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Try to skip a mandatory question, then deny location access on a location-aware question. Skipping is unavailable on the mandatory question. The location error explains the block and the answer is not sent until location is available.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Pass with simulated location. Skip was hidden, permission denial blocked the answer request, and granting access sent location before the answer.
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>09</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Let a practice session expire, then try to answer. The app should show that time has run out and give the player a way back to the main menu.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Fail with a simulated expiry. The timeout message appeared, but the question screen offered no direct route back to the main menu.
+                </td>
+              </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>10</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Go offline while an official question is open, then try to submit. Reconnect and use Retry loading hunt. The game recovers the server's current question and score without automatically resending the answer.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Pass with a simulated network failure. Retry loaded the question and score of 17 without sending another answer.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="broker-section">
+        <h2 class="section-title">Usability assessment</h2>
+        <p>
+          This review applies <a href="https://www.nngroup.com/articles/ten-usability-heuristics/">Jakob Nielsen's
+          ten usability heuristics</a> to the current app interface.
+        </p>
+        <ol>
+          <li><strong>Visibility of system status:</strong> The app displays loading, answer feedback and the score. The leaderboard heading alone does not clearly announce that a hunt has finished.</li>
+          <li><strong>Match with the real world:</strong> “Skip question” and “Submit answer” describe player actions. “Start index” on the leaderboard requires knowledge of how pages are counted.</li>
+          <li><strong>User control and freedom:</strong> Cancel is available when changing a name, and a session can resume after a reload. The question screen has no direct way back to the main menu.</li>
+          <li><strong>Consistency and standards:</strong> Buttons look consistent, and Boolean and multiple-choice answers use radio controls with labels.</li>
+          <li><strong>Error prevention:</strong> Submit is disabled until an answer is valid, and Skip is hidden on mandatory questions. The interface does not show the point penalty before a skip.</li>
+          <li><strong>Recognition rather than recall:</strong> The current question, score and available actions stay together. The leaderboard also presents results by rank, name and score.</li>
+          <li><strong>Flexibility and efficiency:</strong> First and last page buttons speed up leaderboard navigation. Changing page size is possible without leaving the leaderboard.</li>
+          <li><strong>Aesthetic and minimalist design:</strong> The game centres on one question at a time. Three numeric settings plus four navigation buttons make the leaderboard comparatively busy.</li>
+          <li><strong>Recognise, diagnose and recover from errors:</strong> A failed question load offers Retry. Location errors come from the browser and may not explain how to restore permission.</li>
+          <li><strong>Help and documentation:</strong> Answer fields have prompts, but the game has no short guide covering location permission, time limits and scoring.</li>
+        </ol>
+      </section>
+    </main>
+
+    <script src="js/utils/http.js"></script>
+    <script src="js/hunt/ActiveHunt.js"></script>
+    <script src="js/hunt/AnswerResponse.js"></script>
+    <script src="js/hunt/SkipResponse.js"></script>
+    <script src="js/hunt/ScoreResponse.js"></script>
+    <script src="js/hunt/AvailableHunt.js"></script>
+    <script src="js/hunt/Question.js"></script>
+    <script src="js/api/TreasureHuntApi.js"></script>
+    <script src="js/SessionService.js"></script>
+    <script src="js/test.js"></script>
+
+  </body>
+
+</html>
