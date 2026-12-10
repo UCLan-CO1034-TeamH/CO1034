@@ -13,6 +13,8 @@ The rules:
 
 "Social media" stands for Instagram, TikTok, YouTube. For TikTok, the username is "treasure.pleasure.app", and for the other two it's "TreasurePleasureApp".
 
+UPDATE: the table below has been deprecated due to Seva remaining the only developer for a while, with Pranav making a tiny contribution only once.
+
 | ID      | Task title                 | Subtask title                           | Assigned member | Depends on      | Status |
 |---------|----------------------------|-----------------------------------------|-----------------|-----------------|--------|
 | PUB-001 | Keep promoting the project | ∅                                      | ∅              | ∅              | 🔩     |

@@ -1,11 +1,16 @@
 const qrScanner = createQrScanner()
 
 function createQrScanner() {
-    const dialog = document.getElementById("qrScanner")
+    const panel = document.getElementById("qrScanner")
+    const questionContent = document.getElementById("questionContent")
+    const scanButton = document.getElementById("scanQr")
+    const backButton = document.getElementById("qrBack")
     const cameraButton = document.getElementById("qrCamera")
+    const imageButton = document.getElementById("qrChooseImage")
     const imageInput = document.getElementById("qrImage")
     const preview = document.getElementById("qrPreview")
     const status = document.getElementById("qrStatus")
+    const resultPanel = document.getElementById("qrResultPanel")
     const result = document.getElementById("qrResult")
     const link = document.getElementById("qrLink")
     const useAnswer = document.getElementById("qrUseAnswer")
@@ -46,13 +51,24 @@ function createQrScanner() {
         return operation
     }
 
+    function isOpen() {
+        return !panel.classList.contains("hidden")
+    }
+
     function isCurrent(scan) {
-        return dialog.open && scan === operation
+        return isOpen() && scan === operation
+    }
+
+    function close(focusTarget = scanButton) {
+        stopScan()
+        panel.classList.add("hidden")
+        questionContent.classList.remove("hidden")
+        focusTarget?.focus()
     }
 
     function clearResult() {
         result.textContent = ""
-        result.hidden = true
+        resultPanel.classList.add("hidden")
         link.removeAttribute("href")
         link.classList.add("hidden")
         useAnswer.classList.add("hidden")
@@ -67,7 +83,7 @@ function createQrScanner() {
         }
 
         result.textContent = text
-        result.hidden = false
+        resultPanel.classList.remove("hidden")
         const url = getWebUrl(text)
         if (url) {
             link.href = url.href
@@ -193,19 +209,21 @@ function createQrScanner() {
     }
 
     cameraButton.addEventListener("click", toggleCamera)
+    imageButton.addEventListener("click", () => imageInput.click())
     imageInput.addEventListener("change", scanImage)
+    backButton.addEventListener("click", () => close())
     useAnswer.addEventListener("click", () => {
         const input = insertAnswer(result.textContent)
         if (input) {
-            dialog.close()
-            input.focus()
+            close(input)
         } else {
             status.textContent = "That text does not fit this answer field. Read it as a clue and enter your answer manually."
         }
     })
-    dialog.addEventListener("close", () => {
-        if (!dialog.open) {
-            stopScan()
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && isOpen()) {
+            event.preventDefault()
+            close()
         }
     })
     document.addEventListener("visibilitychange", () => {
@@ -215,9 +233,8 @@ function createQrScanner() {
         }
     })
     window.addEventListener("pagehide", () => {
-        if (dialog.open) {
-            stopScan()
-            dialog.close()
+        if (isOpen()) {
+            close(null)
         }
     })
 
@@ -227,7 +244,9 @@ function createQrScanner() {
             clearResult()
             status.textContent = ""
             insertAnswer = onInsertAnswer
-            dialog.showModal()
+            questionContent.classList.add("hidden")
+            panel.classList.remove("hidden")
+            cameraButton.focus()
         }
     }
 }

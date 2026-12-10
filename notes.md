@@ -4,13 +4,13 @@
 
 | Team member | Role or contribution documented in the project |
 |---|---|
-| Vsevolod Maslov (Seva) | App development, API integration, testing, landing-page development and social account setup |
-| Nikos Christofi | Assigned to the landing-page team section (APN-001) |
-| Christos Nikolaou | Assigned to social links (APN-002); set up the repository's ignore rules in PRs #1 and #2 |
-| Pranav | Implemented the social links and the “Follow us” navigation in PR #3 |
-| Preetika Kaur | On the project roster; role to be confirmed |
-| Rifat Islam | On the project roster; role to be confirmed |
-| Rokibul Hassan Romel | On the project roster; role to be confirmed |
+| Vsevolod Maslov (Seva) | Everything - writing code and public relations on social media - except Pranav's 44 lines |
+| Nikos Christofi | No contribution (communication lost) |
+| Christos Nikolaou | No contribution (communication lost) – the .gitignore editing was just an example performed by Seva |
+| Pranav | Implemented the social links and the “Follow us” navigation in PR #3 - 44 lines added |
+| Preetika Kaur | No contribution |
+| Rifat Islam | No contribution |
+| Rokibul Hassan Romel | No contribution |
 
 ## Meeting notes
 
@@ -27,26 +27,17 @@ We met in the lab, and Seva taught Nikos and Christos how to work with a remote 
 2026-11-09:
 Nikos didn't show up due to overlapping networking with other coursemates outside the building. Christos and Seva discussed the current progress of Nikos's and Christos's tasks, including barriers related to the lack of experience with multi-branch version control.
 
-## Progress reports from Git and GitHub
 
-### 2026-11-16
+2026-11-16:
 
 Seva started the app and implemented the first Treasure Hunt API calls and session handling. See commits `38afc22`, `6a0eaf1` and `d88e184`.
 
-### 2026-11-21
+2026-11-21:
 
 Pranav committed links to Instagram, TikTok and YouTube. In [PR #3](https://github.com/UCLan-CO1034-TeamH/CO1034/pull/3), Seva asked for the header link to scroll to the profiles and for the footer indentation to match the page. Pranav addressed both points on 2026-12-03 (`3ae7a61`).
 
-### 2026-12-10
+2026-12-10:
 
 Seva added the testing page with automated checks, acceptance-test results and a usability assessment (`1ed9433`). The team integrated Pranav's social links after improving the mobile footer (`00a1935`, `956f634`).
 
-## Landing page SEO
 
-- The page title and description name the app and describe mobile treasure hunts in Cyprus.
-- The canonical URL points to the [public landing page](https://uclan-co1034-teamh.github.io/CO1034/).
-- The landing page uses a descriptive heading, readable links, responsive CSS and no JavaScript. The QR decoder loads only when someone uses the scanner in the app.
-
-## QR code scanning
-
-The scanner uses [jsQR 1.4.0](https://www.npmjs.com/package/jsqr/v/1.4.0). The distribution and its Apache 2.0 licence are in `js/vendor/`.

@@ -7,9 +7,10 @@ const questionTypes = {
 }
 
 class QuestionResponse {
-    constructor(completed, question) {
+    constructor(completed, question, numberOfQuestions) {
         this.completed = completed
         this.question = question
+        this.numberOfQuestions = numberOfQuestions
     }
 }
 

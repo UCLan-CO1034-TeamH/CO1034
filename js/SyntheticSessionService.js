@@ -63,7 +63,8 @@ class SyntheticSessionService {
         const attempt = this.getAttempt(SyntheticSessionService.readState())
         return new QuestionResponse(
             Boolean(attempt.completionTime),
-            syntheticQuestions[attempt.index]?.question
+            syntheticQuestions[attempt.index]?.question,
+            syntheticQuestions.length
         )
     }
 

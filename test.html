@@ -8,6 +8,7 @@
 
     <title>Testing | TreasurePleasure</title>
 
+    <link rel="icon" href="favicon.ico" />
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/app.css" />
 
@@ -107,14 +108,14 @@
         <h1 class="hero-title">Testing</h1>
       </section>
 
-      <section class="broker-section">
+      <section class="content-section">
         <h2 class="section-title">Unit tests</h2>
         <button class="button action-button run-tests" type="button" onclick="runUnitTests()">Run unit tests</button>
         <p id="unitTestSummary" role="status">Click the button to generate results.</p>
         <ol id="unitTestResults"></ol>
       </section>
 
-      <section class="broker-section">
+      <section class="content-section">
         <h2 class="section-title">Testing API checks</h2>
         <p>
           Verify interaction with the
@@ -126,7 +127,7 @@
         <noscript><p>Enable JavaScript to run the automated tests.</p></noscript>
       </section>
 
-      <section class="broker-section">
+      <section class="content-section">
 
         <h2 class="section-title" id="acceptanceTitle">User acceptance test plan</h2>
 
@@ -221,11 +222,11 @@
                 <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>08</th>
                 <td role="cell">
                   <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
-                  Open a mandatory, location-aware question. Deny location access, then restore it and submit twice in quick succession. Skip is unavailable and each submission needs a fresh location update.
+                  Open a mandatory, location-aware question. Deny location access, then restore it and submit an incorrect answer. Try again before the server allows another location update. Skip is unavailable and an answer is sent only after the server confirms the location update.
                 </td>
                 <td role="cell">
                   <span class="acceptance-label" aria-hidden="true">Observed result</span>
-                  Pass with controlled API responses and browser location emulation. Skip was hidden, denial explained how to restore permission without sending an answer, and both submissions sent location before sending the answer.
+                  Pass with controlled API responses and simulated browser location. Denying permission blocked the answer. An ignored update showed the 30-second retry advice and preserved the answer and score. Only a retry with a confirmed update sent the answer.
                 </td>
               </tr>
               <tr role="row">
@@ -283,12 +284,23 @@
                   Pass in Chromium. The scanner offered an explicit link to the decoded HTTPS URL without opening a tab, displayed plain text as text and suggested taking a closer photo when it found no code.
                 </td>
               </tr>
+              <tr role="row">
+                <th scope="row" role="rowheader"><span class="acceptance-label" aria-hidden="true">Case </span>14</th>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Steps and expected result</span>
+                  Open a leaderboard from the official hunt list before joining. Then join a hunt, enter an answer without submitting it, open the leaderboard and go back. The list preview should not start a session, and returning to the question should preserve the answer.
+                </td>
+                <td role="cell">
+                  <span class="acceptance-label" aria-hidden="true">Observed result</span>
+                  Pass. The live sample leaderboard loaded at 320 px without creating a session. With controlled API responses, the in-game leaderboard used the current session and returned to the same question with the draft answer intact.
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <section class="broker-section">
+      <section class="content-section">
         <h2 class="section-title">Usability assessment</h2>
         <p>
           This review applies <a href="https://www.nngroup.com/articles/ten-usability-heuristics/">Jakob Nielsen's
@@ -307,6 +319,23 @@
           <li><strong>Help and documentation:</strong> Answer fields have prompts, but the game has no short guide covering location permission, time limits and scoring.</li>
         </ol>
       </section>
+
+      <footer class="site-footer landing-footer">
+        
+        <div>
+          <div class="logo" aria-hidden="true">
+            <span class="logo-left logo-part">T</span>
+            <span class="logo-right logo-part">P</span>
+          </div>
+        </div>
+        <span class="copyright">
+          This work is licensed under the
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>
+          license.
+        </span>
+        
+      </footer>
+
     </main>
 
     <script src="js/utils/http.js"></script>

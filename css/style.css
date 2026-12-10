@@ -2,10 +2,6 @@
     --shadow: rgba(96, 45, 13, 0.22);
 }
 
-.error {
-    color: red;
-}
-
 .logo {
     display: inline-flex;
     align-items: center;
@@ -36,15 +32,10 @@
     border-radius: 8px;
     padding-left: 4px;
     padding-right: 4px;
-    margin-left: 0px;
 }
 
 * {
     box-sizing: border-box;
-}
-
-html {
-    scroll-behavior: auto;
 }
 
 body {
@@ -56,9 +47,13 @@ body {
 }
 
 .page {
+    display: flex;
+    flex-direction: column;
     width: min(100%, 1050px);
+    min-height: 100vh;
+    min-height: 100dvh;
     margin: 0 auto;
-    padding: 24px 52px 30px;
+    padding: 24px 52px 0;
 }
 
 .site-header {
@@ -130,12 +125,6 @@ body {
     margin-top: 96px;
 }
 
-.action-label {
-    margin: 0 0 38px;
-    font-size: 20px;
-    font-weight: 900;
-}
-
 .action-buttons {
     display: grid;
     grid-template-columns: repeat(2, minmax(220px, 1fr));
@@ -155,13 +144,6 @@ body {
     margin-top: 73px;
 }
 
-.info-row {
-    display: grid;
-    grid-template-columns: 1.35fr 0.65fr;
-    align-items: center;
-    gap: 78px;
-}
-
 .section-title {
     margin: 0 0 12px;
     font-size: 31px;
@@ -178,7 +160,7 @@ body {
     line-height: 1.25;
 }
 
-.broker-section {
+.content-section {
     margin-top: 53px;
 }
 
@@ -211,27 +193,21 @@ input.form-control {
     height: 29px;
 }
 
-textarea.form-control {
-    min-height: 72px;
-    resize: none;
-}
-
 .site-footer {
     display: flex;
     align-items: flex-end;
     gap: 30px;
-    margin-top: 54px;
-    padding: 0 22px;
+    margin-top: auto;
+    padding: 54px 22px 30px;
 }
 
 .copyright {
     font-size: 11px;
-    /* font-weight: bold; */
 }
 
 .social-links {
     flex-shrink: 0;
-    color: black;
+    color: white;
     font-size: 13px;
 }
 
@@ -262,7 +238,7 @@ textarea.form-control {
 
 @media (max-width: 760px) {
     .page {
-    padding: 22px 24px 30px;
+    padding: 22px 24px 0;
     }
 
     .site-header {
@@ -291,17 +267,6 @@ textarea.form-control {
     grid-template-columns: 1fr;
     gap: 22px;
     padding: 0;
-    }
-
-    .info-row {
-    grid-template-columns: 1fr;
-    gap: 30px;
-    }
-
-    .car-frame {
-    width: min(100%, 300px);
-    max-width: none;
-    justify-self: start;
     }
 
     .landing-footer {
@@ -338,7 +303,7 @@ textarea.form-control {
     }
 
     .site-footer {
-    padding: 0;
+    padding-inline: 0;
     }
 }
 

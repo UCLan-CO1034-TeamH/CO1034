@@ -8,6 +8,7 @@
 
     <title>TreasurePleasure</title>
 
+    <link rel="icon" href="favicon.ico" />
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/app.css" />
 
@@ -57,8 +58,9 @@
           </div>
 
           <div id="blockOfficialHuntsMenu" class="hidden">
-            <h2 class="section-title">Select the hunt to play:</h2>
+            <h2 class="section-title">Official hunts</h2>
             <div id="blockOfficialHuntsList" class="app-hunt-list"></div>
+            <p id="noOfficialHunts" class="hidden" role="status">No hunts are available right now.</p>
             <div class="app-actions">
               <button class="button action-button" onclick="displayEnterNameMenuEscapableIntoHunts()">Change name</button>
               <button class="button action-button" onclick="returnFromOfficialHunts()">⬅️ Back to main menu</button>
@@ -73,25 +75,49 @@
           </div>
 
           <div id="blockQuestion" class="hidden">
-            <h2 class="section-title">Question</h2>
-            <div>Score: <span id="score"></span></div>
-            <p id="paragraphQuestion" class="app-question"></p>
-            <div id="blockAnswerInput" class="app-answer"></div>
-            <div class="app-actions">
-              <button class="button action-button" id="skipQuestion" onclick="skipQuestion()">💨 Skip question</button>
-              <button class="button action-button" id="submitAnswer" onclick="submitAnswer()">✔️ Submit answer</button>
-              <button class="button action-button" id="scanQr" type="button" onclick="openClueScanner()">Scan QR code</button>
+            <div id="questionContent">
+              <h2 class="section-title" id="questionTitle" aria-live="polite">Question</h2>
+              <div>Score: <span id="score"></span></div>
+              <p id="paragraphQuestion" class="app-question"></p>
+              <div id="blockAnswerInput" class="app-answer"></div>
+              <div class="app-actions">
+                <button class="button action-button" id="skipQuestion" onclick="skipQuestion()">💨 Skip question</button>
+                <button class="button action-button" id="submitAnswer" onclick="submitAnswer()">✔️ Submit answer</button>
+                <button class="button action-button" id="scanQr" type="button" onclick="openClueScanner()">Scan QR code</button>
+                <button class="button action-button" id="questionLeaderboard" type="button" onclick="openSessionLeaderboard(this)">Leaderboard</button>
+                <button class="button action-button" id="endHunt" type="button" onclick="endCurrentHunt()">End hunt</button>
+              </div>
             </div>
+
+            <section id="qrScanner" class="hidden" aria-labelledby="qrScannerTitle">
+              <h2 class="section-title" id="qrScannerTitle">Scan QR code</h2>
+              <div class="app-actions">
+                <button class="button action-button" id="qrCamera" type="button">Use camera</button>
+                <button class="button action-button" id="qrChooseImage" type="button">Choose image</button>
+                <button class="button action-button" id="qrBack" type="button">⬅️ Back to question</button>
+                <input id="qrImage" type="file" accept="image/*" hidden />
+              </div>
+              <video class="app-qr-preview" id="qrPreview" muted playsinline hidden></video>
+              <p id="qrStatus" role="status"></p>
+              <div id="qrResultPanel" class="hidden">
+                <p class="app-question app-qr-result" id="qrResult"></p>
+                <div class="app-actions">
+                  <a class="button action-button hidden" id="qrLink" target="_blank" rel="noopener noreferrer">Open scanned link</a>
+                  <button class="button action-button hidden" id="qrUseAnswer" type="button">Use as answer</button>
+                </div>
+              </div>
+            </section>
           </div>
 
           <div id="blockLeaderboard" class="hidden">
-            <h2 class="section-title">Hunt complete!</h2>
-            <p role="status">Final score: <span id="leaderboardScore"></span></p>
+            <h2 class="section-title" id="leaderboardHeading" tabindex="-1">Leaderboard</h2>
+            <p id="leaderboardFinalScore" role="status" class="hidden">Final score: <span id="leaderboardScore"></span></p>
             <h3 id="leaderboardTitle">Leaderboard</h3>
             <div class="app-actions">
               <button class="button action-button" onclick="refreshLeaderboard()">🔄 Refresh leaderboard</button>
-              <button class="button action-button" onclick="continueWithoutHunt()">⬅️ Return to main menu</button>
+              <button class="button action-button" id="leaderboardBack" onclick="leaderboard.close()">⬅️ Return to main menu</button>
             </div>
+            <p id="leaderboardStatus" role="status" class="hidden"></p>
 
             <div class="app-table" role="region" aria-label="Leaderboard results" tabindex="0">
               <table>
@@ -129,7 +155,7 @@
             </details>
           </div>
 
-          <p id="error" class="error app-error hidden" role="alert"></p>
+          <p id="error" class="app-error hidden" role="alert"></p>
         </div>
       </section>
 
@@ -143,24 +169,6 @@
         </span>
       </footer>
     </main>
-
-    <dialog class="app-qr-dialog" id="qrScanner" aria-labelledby="qrScannerTitle">
-      <h2 class="section-title" id="qrScannerTitle">Scan a clue</h2>
-      <p>Point your camera at the QR code or choose an image that contains it.</p>
-      <button class="button action-button" id="qrCamera" type="button" autofocus>Use camera</button>
-      <label class="field" for="qrImage">Choose an image</label>
-      <input id="qrImage" type="file" accept="image/*" />
-      <video class="app-qr-preview" id="qrPreview" muted playsinline hidden></video>
-      <p id="qrStatus" role="status"></p>
-      <p class="app-qr-result" id="qrResult" hidden></p>
-      <div class="app-actions">
-        <a class="button action-button hidden" id="qrLink" target="_blank" rel="noopener noreferrer">Open scanned link</a>
-        <button class="button action-button hidden" id="qrUseAnswer" type="button">Use as answer</button>
-        <form method="dialog">
-          <button class="button action-button" type="submit">Close</button>
-        </form>
-      </div>
-    </dialog>
 
     <!-- <script src="js/app.js" type="module"></script> -->
      <script src="js/utils/http.js"></script>

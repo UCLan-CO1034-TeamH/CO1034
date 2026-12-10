@@ -15,7 +15,7 @@ class TreasureHuntExpiredError extends TreasureHuntApiError {}
 
 class TreasureHuntApiService {
 
-    constructor(playerNameGetter, resolveHook) {
+    constructor(playerNameGetter, resolveHook = () => {}) {
         this.playerNameGetter = playerNameGetter
         this.resolveHook      = resolveHook
     }
@@ -71,7 +71,8 @@ class TreasureHuntApiService {
                     response.correctScore,
                     response.wrongScore,
                     response.skipScore
-                )
+                ),
+                response.numOfQuestions
             ),
             { name: "session", value: sessionId }
         )
@@ -94,7 +95,19 @@ class TreasureHuntApiService {
     shareLocation(sessionId, latitude, longitude) {
         return this.useGet(
             "/location",
-            () => null,
+            response => {
+                const message = typeof response.message === "string" ? response.message.trim() : ""
+                // The location endpoint returns OK even when it ignores an update.
+                if (/^Added location\b/i.test(message)) {
+                    return null
+                }
+                if (/^Ignored update\b/i.test(message)) {
+                    throw new TreasureHuntApiError(
+                        "The server ignored your location update. Wait at least 30 seconds from your last accepted update, then submit again."
+                    )
+                }
+                throw new TreasureHuntApiError("The server did not confirm your location. Please try submitting again.")
+            },
             { name: "session",   value: sessionId },
             { name: "latitude",  value: latitude },
             { name: "longitude", value: longitude }
@@ -138,6 +151,7 @@ class TreasureHuntApiService {
     fetchCurrentLeaderboardUsingHunt(huntId, sorted = false, limit = undefined) {
         return this.useGet(
             "/leaderboard",
+            response => response,
             { name: "treasure-hunt-id", value: huntId },
             { name: "sorted",           value: sorted },
             { name: "limit",            value: sorted ? limit : undefined }

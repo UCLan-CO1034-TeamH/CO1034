@@ -27,7 +27,7 @@ const unitTests = [
         }
     )],
 
-    ["Question response preserves answer type, rules and points", () => checkApiCall(
+    ["Question response preserves progress, answer type, rules and points", () => checkApiCall(
         "/question", { session: "test-session" },
         {
             completed: false,
@@ -35,6 +35,7 @@ const unitTests = [
             questionType: "MCQ",
             canBeSkipped: false,
             requiresLocation: true,
+            numOfQuestions: 5,
             currentQuestionIndex: 2,
             correctScore: 10,
             wrongScore: -3,
@@ -43,6 +44,7 @@ const unitTests = [
         async (service, session) => {
             const response = await session.getCurrentQuestion()
             assertEqual(response.completed, false, "Completion flag")
+            assertEqual(response.numberOfQuestions, 5, "Number of questions")
             assertEqual(response.question.html, "Choose <b>one</b> answer.", "Question text")
             assertEqual(response.question.type, questionTypes.SINGLE_CHOICE, "Answer type")
             assertEqual(response.question.canBeSkipped, false, "Skip allowed")
@@ -97,12 +99,35 @@ const unitTests = [
         }
     )],
 
-    ["Location sends latitude and longitude for the current session", () => checkApiCall(
-        "/location", { session: "test-session", latitude: "0", longitude: "-33.05" }, {},
+    ["Location sends coordinates and accepts a confirmed update", () => checkApiCall(
+        "/location", { session: "test-session", latitude: "0", longitude: "-33.05" },
+        { message: "Added location (0.0, -33.05)" },
         async (service, session) => {
             assertEqual(await session.shareLocation(0, -33.05), null, "Location result")
         }
     )],
+
+    ...[
+        ["A rate-limited location update is rejected even with OK status",
+            { message: "Ignored update as the previous update was less than 30 seconds earlier." },
+            "The server ignored your location update."],
+        ["A location update without confirmation is rejected", {},
+            "The server did not confirm your location."]
+    ].map(([name, response, expectedMessage]) => [
+        name, () => checkApiCall(
+            "/location", { session: "test-session", latitude: "0", longitude: "-33.05" }, response,
+            async (service, session) => {
+                try {
+                    await session.shareLocation(0, -33.05)
+                } catch (e) {
+                    assertEqual(e instanceof TreasureHuntApiError, true, "Error type")
+                    assertEqual(e.message.startsWith(expectedMessage), true, "Location error message")
+                    return
+                }
+                throw new Error("Expected the location update to be rejected")
+            }
+        )
+    ]),
 
     ["Score response distinguishes timeout from completion", () => checkApiCall(
         "/score", { session: "test-session" },
@@ -123,6 +148,16 @@ const unitTests = [
             assertEqual(response.numOfPlayers, 1, "Player count")
             assertEqual(response.leaderboard[0].player, "Pat", "Player name")
             assertEqual(response.leaderboard[0].score, 10, "Player score")
+        }
+    )],
+
+    ["A hunt leaderboard can be fetched without a player session", () => checkApiCall(
+        "/leaderboard", { "treasure-hunt-id": "hunt-1", sorted: "true", limit: "5" },
+        { treasureHuntName: "Practice hunt", numOfPlayers: 1, leaderboard: [{ player: "Pat", score: 10 }] },
+        async service => {
+            const response = await service.fetchCurrentLeaderboardUsingHunt("hunt-1", true, 5)
+            assertEqual(response.treasureHuntName, "Practice hunt", "Hunt name")
+            assertEqual(response.leaderboard[0].player, "Pat", "Player name")
         }
     )],
 
