@@ -40,4 +40,8 @@ Pranav committed links to Instagram, TikTok and YouTube. In [PR #3](https://gith
 
 Seva added the testing page with automated checks, acceptance-test results and a usability assessment (`1ed9433`). The team integrated Pranav's social links after improving the mobile footer (`00a1935`, `956f634`).
 
+2026-12-11:
 
+SEO (search engine optimisation) is handled in `index.html`. The page title includes the app's name, mobile treasure hunts and Cyprus, so it describes both the project and its location. The meta description summarises the game and mentions the practice hunt; search engines may use it as the description shown in search results. The canonical link points to the main GitHub Pages address, identifying it as the preferred URL for the landing page.
+
+The main heading explains what the app offers, while the “How to play” section describes it in ordinary text. Links to `app.html` and `test.html` let visitors and search engines reach the other pages.
