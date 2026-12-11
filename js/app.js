@@ -141,7 +141,9 @@ const error = {
 
 const leaderboard = {
 
-    view: null,
+    huntId: null,
+    returnButton: null,
+    requestNumber: 0,
     isLoading: false,
     title: "Leaderboard",
     numberOfPlayers: 0,
@@ -150,7 +152,9 @@ const leaderboard = {
     players: [],
 
     reset() {
-        this.view = null
+        this.huntId = null
+        this.returnButton = null
+        this.requestNumber++
         this.isLoading = false
         this.title = "Leaderboard"
         this.numberOfPlayers = 0
@@ -160,15 +164,23 @@ const leaderboard = {
         document.getElementById(elements.tables.bodies.leaderboard).replaceChildren()
     },
 
-    open({ fetchPlayers, onBack, backLabel = "⬅️ Return to main menu", title = "Leaderboard" }) {
+    open(huntId = null, title = "Leaderboard") {
         this.reset()
-        this.view = { fetchPlayers, onBack }
+        this.huntId = huntId
+        this.returnButton = document.activeElement
         this.title = title
 
+        const completed = !huntId && !question.value
         const heading = document.getElementById(elements.texts.leaderboardHeading)
-        heading.textContent = onBack ? "Leaderboard" : "Hunt complete!"
+        heading.textContent = completed ? "Hunt complete!" : "Leaderboard"
         document.getElementById(elements.texts.leaderboardScore).textContent = score
-        setIdVisibility(elements.blocks.leaderboardFinalScore, !onBack)
+        setIdVisibility(elements.blocks.leaderboardFinalScore, completed)
+        let backLabel = "⬅️ Return to main menu"
+        if (huntId) {
+            backLabel = "⬅️ Back to official hunts"
+        } else if (question.value) {
+            backLabel = "⬅️ Back to question"
+        }
         document.getElementById(elements.buttons.leaderboardBack).textContent = backLabel
 
         error.clear()
@@ -177,23 +189,23 @@ const leaderboard = {
         loading.stop()
         enableIdVisibility(elements.blocks.leaderboard)
         heading.focus()
-        return this.updatePage({ refresh: true })
+        return this.updatePage(1, true)
     },
 
     close() {
-        if (!this.view) {
-            return
-        }
-
-        const { onBack } = this.view
-        if (!onBack) {
+        if (!this.huntId && !question.value) {
             continueWithoutHunt()
             return
         }
 
-        this.reset()
         disableIdVisibility(elements.blocks.leaderboard)
-        onBack()
+        if (this.huntId) {
+            displayAvailableOfficialHuntsMenu()
+        } else {
+            enableIdVisibility(elements.blocks.question)
+        }
+        this.returnButton.focus()
+        this.reset()
     },
 
     showStatus(message, failed = false) {
@@ -209,7 +221,7 @@ const leaderboard = {
 
     display() {
         document.getElementById(elements.texts.leaderboardTitle).textContent = this.title
-        setIdVisibility(elements.texts.leaderboardTitle, this.title !== "Leaderboard" || !this.view.onBack)
+        setIdVisibility(elements.texts.leaderboardTitle, this.title !== "Leaderboard")
         const tableBody = document.getElementById(elements.tables.bodies.leaderboard)
         tableBody.replaceChildren()
 
@@ -233,32 +245,24 @@ const leaderboard = {
         document.getElementById(elements.buttons.nextPage).disabled = this.isLoading || this.pageNumber === lastPageNumber
     },
 
-    async updatePage({
-        pageNumber = this.pageNumber,
-        pageSize = this.pageSize,
-        refresh = false
-    }) {
-        const view = this.view
-        if (this.isLoading || !view) {
+    async updatePage(pageNumber = this.pageNumber, refresh = false) {
+        if (this.isLoading) {
             return
         }
 
-        if (pageSize !== this.pageSize) {
-            const startIndex = (this.pageNumber - 1) * this.pageSize
-            pageNumber = Math.floor(startIndex / pageSize) + 1
-        }
-
-        const endIndex = pageNumber * pageSize
-        const requestedLimit = refresh ? endIndex : Math.min(endIndex, this.numberOfPlayers)
-        let failure = null
-
+        // Back remains available while a slow leaderboard request is running.
+        const requestNumber = ++this.requestNumber
+        const requestedLimit = Math.min(pageNumber * this.pageSize, this.numberOfPlayers)
         try {
             if (refresh || requestedLimit > this.players.length) {
                 this.isLoading = true
                 this.showStatus("Loading leaderboard…")
                 this.display()
-                const response = await view.fetchPlayers(Math.max(100, requestedLimit))
-                if (view !== this.view) {
+                const limit = pageNumber * this.pageSize
+                const response = this.huntId ?
+                    await huntApiService.fetchCurrentLeaderboardUsingHunt(this.huntId, true, limit) :
+                    await session.service.fetchCurrentLeaderboard(true, limit)
+                if (requestNumber !== this.requestNumber) {
                     return
                 }
                 this.numberOfPlayers = response.numOfPlayers
@@ -266,18 +270,15 @@ const leaderboard = {
                 this.title = response.treasureHuntName || this.title
             }
 
-            this.pageSize = pageSize
             this.pageNumber = Math.max(1, Math.min(pageNumber, this.getLastPageNumber()))
+            this.showStatus(this.numberOfPlayers === 0 ? "No scores yet." : "")
         } catch (e) {
-            failure = e
+            if (requestNumber === this.requestNumber) {
+                this.showStatus(`Could not load the leaderboard. ${e.message}`, true)
+            }
         } finally {
-            if (view === this.view) {
+            if (requestNumber === this.requestNumber) {
                 this.isLoading = false
-                if (failure) {
-                    this.showStatus(`Could not load the leaderboard. ${failure.message}`, true)
-                } else {
-                    this.showStatus(this.numberOfPlayers === 0 ? "No scores yet." : "")
-                }
                 this.display()
             }
         }
@@ -311,12 +312,6 @@ const leaderboard = {
 
 const loading = {
 
-    value: false,
-
-    get() {
-        return this.value
-    },
-
     start() {
 
         disableIdVisibility(elements.blocks.huntRecovery)
@@ -327,13 +322,10 @@ const loading = {
 
         enableIdVisibility(elements.paragraphs.loading)
 
-        this.value = true
-
     },
 
     stop() {
         disableIdVisibility(elements.paragraphs.loading)
-        this.value = false
     }
 
 }
@@ -345,7 +337,7 @@ const localStorageKeys = {
     sessionId:       "sessionId"
 }
 
-const huntApiService = new TreasureHuntApiService(() => playerName.get())
+const huntApiService = new TreasureHuntApiService()
 
 const invisibilityClassName = "hidden"
 
@@ -509,22 +501,14 @@ function browseOfficialHunts() {
                 sectionIndividualHunt.className = "app-hunt-actions"
                 const buttonIndividualHunt = document.createElement("button")
                 buttonIndividualHunt.className = "button action-button"
-                buttonIndividualHunt.onclick = () => playOfficialHunt(hunt.uuid)
+                buttonIndividualHunt.onclick = () => startHunt(hunt.uuid)
                 buttonIndividualHunt.innerText = hunt.name
 
                 const leaderboardButton = document.createElement("button")
                 leaderboardButton.className = "button action-button"
                 leaderboardButton.textContent = "Leaderboard"
                 leaderboardButton.setAttribute("aria-label", `View leaderboard for ${hunt.name}`)
-                leaderboardButton.onclick = () => leaderboard.open({
-                    fetchPlayers: limit => huntApiService.fetchCurrentLeaderboardUsingHunt(hunt.uuid, true, limit),
-                    title: hunt.name,
-                    backLabel: "⬅️ Back to official hunts",
-                    onBack: () => {
-                        displayAvailableOfficialHuntsMenu()
-                        leaderboardButton.focus()
-                    }
-                })
+                leaderboardButton.onclick = () => leaderboard.open(hunt.uuid, hunt.name)
 
                 sectionIndividualHunt.append(buttonIndividualHunt, leaderboardButton)
                 listOfficialHunts.appendChild(sectionIndividualHunt)
@@ -614,10 +598,6 @@ function escapeEnterNameMenu() {
 }
 
 function endCurrentHunt() {
-    if (questionActionPending || !question.value) {
-        return
-    }
-
     let message = "End this hunt and return to the main menu? You won’t be able to resume this attempt."
     if (session.service instanceof SessionService) {
         message += " You may need a different player name to join this hunt again."
@@ -640,7 +620,7 @@ function continueWithoutHunt() {
 
     question.value = null
     localStorage.removeItem(localStorageKeys.numberOfPlayers)
-    Object.values(questionTypes).forEach(questionType => answer.clear(questionType))
+    answer.isValid = false
     leaderboard.reset()
     score = 0
     error.clear()
@@ -660,14 +640,20 @@ function displayStartMenu() {
 }
 
 function init() {
-    for (const field of ["pageNumber", "pageSize"]) {
-        const input = document.getElementById(elements.inputs[field])
-        input.addEventListener("change", () => {
-            if (input.reportValidity()) {
-                leaderboard.updatePage({ [field]: input.valueAsNumber })
-            }
-        })
-    }
+    const pageNumber = document.getElementById(elements.inputs.pageNumber)
+    pageNumber.addEventListener("change", () => {
+        if (pageNumber.reportValidity()) {
+            leaderboard.updatePage(pageNumber.valueAsNumber)
+        }
+    })
+    const pageSize = document.getElementById(elements.inputs.pageSize)
+    pageSize.addEventListener("change", () => {
+        if (pageSize.reportValidity()) {
+            leaderboard.pageSize = pageSize.valueAsNumber
+            leaderboard.pageNumber = 1
+            leaderboard.updatePage()
+        }
+    })
 
     try {
         localStorage.removeItem(localStorageKeys.question)
@@ -688,7 +674,8 @@ function init() {
 async function loadCurrentQuestion(message, previousScore) {
     const response = await session.service.getCurrentQuestion()
     if (response.completed) {
-        await openSessionLeaderboard()
+        question.value = null
+        leaderboard.open()
     } else {
         question.display(response.question, response.numberOfQuestions, message, previousScore)
     }
@@ -706,17 +693,14 @@ function showHuntRecovery(failure) {
 }
 
 async function resumeHunt() {
-    if (loading.get() || !session.service) {
-        return
-    }
-
     error.clear()
     loading.start()
     try {
         const scoreResponse = await session.service.getCurrentScore()
         score = scoreResponse.score
         if (scoreResponse.completed) {
-            await openSessionLeaderboard()
+            question.value = null
+            leaderboard.open()
         } else if (scoreResponse.timeRunOut) {
             showHuntRecovery(new TreasureHuntExpiredError("Time ran out for this hunt."))
         } else {
@@ -728,36 +712,30 @@ async function resumeHunt() {
 }
 
 function openNextPage() {
-    leaderboard.updatePage({ pageNumber: leaderboard.pageNumber + 1 })
+    leaderboard.updatePage(leaderboard.pageNumber + 1)
 }
 
 function openPreviousPage() {
-    leaderboard.updatePage({ pageNumber: leaderboard.pageNumber - 1 })
+    leaderboard.updatePage(leaderboard.pageNumber - 1)
 }
 
-function playOfficialHunt(huntId) {
-    return startHunt(async () => {
-        const activeHunt = await huntApiService.joinHunt(huntId)
-        setItem(localStorageKeys.sessionId, activeHunt.sessionId)
-        return new SessionService(huntApiService, activeHunt.sessionId)
-    }, displayAvailableOfficialHuntsMenu)
-}
-
-function playSyntheticHunt() {
-    return startHunt(() => SyntheticSessionService.start(playerName.get()), displayMainMenu)
-}
-
-async function startHunt(createService, returnToMenu) {
-    if (loading.get() || session.service) {
-        return
-    }
-
+async function startHunt(huntId = null) {
     error.clear()
     loading.start()
     try {
-        session.service = await createService()
+        if (huntId) {
+            const activeHunt = await huntApiService.joinHunt(huntId, playerName.get())
+            setItem(localStorageKeys.sessionId, activeHunt.sessionId)
+            session.service = new SessionService(huntApiService, activeHunt.sessionId)
+        } else {
+            session.service = SyntheticSessionService.start(playerName.get())
+        }
     } catch (e) {
-        returnToMenu()
+        if (huntId) {
+            displayAvailableOfficialHuntsMenu()
+        } else {
+            displayMainMenu()
+        }
         error.set(e.message)
         return
     }
@@ -770,29 +748,8 @@ async function startHunt(createService, returnToMenu) {
     }
 }
 
-function openSessionLeaderboard(opener) {
-    const service = session.service
-    if (!service || (opener && (questionActionPending || !question.value))) {
-        return
-    }
-
-    const fetchPlayers = limit => service.fetchCurrentLeaderboard(true, limit)
-    if (!opener) {
-        return leaderboard.open({ fetchPlayers })
-    }
-
-    return leaderboard.open({
-        fetchPlayers,
-        backLabel: "⬅️ Back to question",
-        onBack: () => {
-            enableIdVisibility(elements.blocks.question)
-            opener.focus()
-        }
-    })
-}
-
 function refreshLeaderboard() {
-    return leaderboard.updatePage({ refresh: true })
+    return leaderboard.updatePage(leaderboard.pageNumber, true)
 }
 
 function setIdVisibility(elementId, visible) {
@@ -812,88 +769,71 @@ function setItem(key, value) {
 }
 
 function skipQuestion() {
-    if (questionActionPending || !question.value?.canBeSkipped) {
-        return
-    }
-
     const { skipScore } = question.value
     const scoreMessage = Number.isFinite(skipScore) ?
         `Score change: ${new Intl.NumberFormat(undefined, { signDisplay: "exceptZero" }).format(skipScore)} points.` :
         "Skipping may change your score."
     if (window.confirm(`Skip this question? ${scoreMessage}`)) {
-        return runQuestionAction(service => service.skipCurrentQuestion())
+        return runQuestionAction(true)
     }
 }
 
 function updateQuestionButtons() {
     document.getElementById(elements.buttons.endHunt).disabled =
-        questionActionPending || !question.value
+        questionActionPending
     document.getElementById(elements.buttons.questionLeaderboard).disabled =
-        questionActionPending || !question.value
+        questionActionPending
     document.getElementById(elements.buttons.scanQr).disabled =
-        questionActionPending || !question.value
+        questionActionPending
     document.getElementById(elements.buttons.skipQuestion).disabled =
-        questionActionPending || !question.value?.canBeSkipped
+        questionActionPending
     document.getElementById(elements.buttons.submitAnswer).disabled =
-        questionActionPending || !question.value || !answer.isValid
+        questionActionPending || !answer.isValid
 }
 
-function openClueScanner() {
-    const currentQuestion = question.value
-    if (questionActionPending || !currentQuestion) {
-        return
-    }
-
-    qrScanner.open(value => {
-        if (question.value !== currentQuestion) {
+function fillScannedAnswer(value) {
+    const answerBlock = document.getElementById(elements.blocks.answer)
+    const input = answerBlock.querySelector('input:not([type="radio"])')
+    if (input) {
+        const previousValue = input.value
+        input.value = value
+        if (!stringHasContent(input.value) || !input.validity.valid) {
+            input.value = previousValue
             return null
         }
-
-        const answerBlock = document.getElementById(elements.blocks.answer)
-        const input = answerBlock.querySelector('input:not([type="radio"])')
-        if (input) {
-            const candidate = input.cloneNode()
-            candidate.value = value
-            if (!stringHasContent(candidate.value) || !candidate.validity.valid) {
-                return null
-            }
-            input.value = candidate.value
-            input.dispatchEvent(new Event("input"))
-            return input
-        }
-
-        const choices = answerBlock.querySelectorAll('input[type="radio"]')
-        const choice = Array.from(choices).find(radio => radio.value.toLowerCase() === value.toLowerCase())
-        if (choice) {
-            choice.checked = true
-            choice.dispatchEvent(new Event("change"))
-        }
-        return choice
-    })
-}
-
-async function runQuestionAction(action, requiresLocation = false) {
-    const service = session.service
-    if (questionActionPending || !question.value || !service) {
-        return
+        input.dispatchEvent(new Event("input"))
+        return input
     }
 
+    const choices = answerBlock.querySelectorAll('input[type="radio"]')
+    const choice = Array.from(choices).find(radio => radio.value.toLowerCase() === value.toLowerCase())
+    if (choice) {
+        choice.checked = true
+        choice.dispatchEvent(new Event("change"))
+    }
+    return choice
+}
+
+async function runQuestionAction(skip = false) {
+    const service = session.service
+    const answerValue = answer.get(question.value.type)
     questionActionPending = true
     updateQuestionButtons()
     error.clear()
 
     let actionSent = false
     try {
-        if (requiresLocation) {
-            await shareCurrentLocation(service)
+        if (!skip && question.value.requiresLocation) {
+            await shareCurrentLocation()
         }
         actionSent = true
-        const response = await action(service)
+        const response = skip ?
+            await service.skipCurrentQuestion() : await service.sendAnswer(answerValue)
         const previousScore = score
         score += response.scoreAdjustment ?? 0
         question.value = null
         if (response.completed) {
-            await openSessionLeaderboard()
+            leaderboard.open()
         } else {
             await loadCurrentQuestion(response.message, previousScore)
         }
@@ -910,7 +850,7 @@ async function runQuestionAction(action, requiresLocation = false) {
     }
 }
 
-async function shareCurrentLocation(service) {
+async function shareCurrentLocation() {
     if (!navigator.geolocation) {
         throw new Error("Location access is unavailable in this browser.")
     }
@@ -926,7 +866,7 @@ async function shareCurrentLocation(service) {
             { enableHighAccuracy: true, timeout: 20 * 1000, maximumAge: 0 }
         )
     })
-    await service.shareLocation(position.coords.latitude, position.coords.longitude)
+    await session.service.shareLocation(position.coords.latitude, position.coords.longitude)
 }
 
 function stringHasContent(value) {
@@ -937,19 +877,15 @@ function stringHasContent(value) {
 }
 
 function submitAnswer() {
-    const currentQuestion = question.value
-    const buttonSubmitAnswer = document.getElementById(elements.buttons.submitAnswer)
     const numberInput = document.querySelector(`#${elements.blocks.answer} input[type="number"]`)
-    if (!currentQuestion || buttonSubmitAnswer.disabled || !answer.isValid ||
-        (numberInput && !numberInput.reportValidity())) {
+    if (numberInput && !numberInput.reportValidity()) {
         return
     }
 
-    const answerValue = numberInput ? numberInput.valueAsNumber : answer.get(currentQuestion.type)
-    return runQuestionAction(service => service.sendAnswer(answerValue), currentQuestion.requiresLocation)
+    return runQuestionAction()
 }
 
-function submitEnterNameForm(form) {
+function submitEnterNameForm() {
     const inputName = document.getElementById(elements.inputs.name)
     const nameTrimmed = inputName.value.trim()
     if (!nameTrimmed) {

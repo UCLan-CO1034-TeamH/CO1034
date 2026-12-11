@@ -38,7 +38,7 @@
 
           <div id="blockEnterName" class="hidden">
             <h2 class="section-title"><label for="inputName">Enter your name:</label></h2>
-            <form id="enterNameForm" onsubmit="submitEnterNameForm(this.form); return false">
+            <form id="enterNameForm" onsubmit="submitEnterNameForm(); return false">
               <input
                 class="form-control app-input"
                 type="text"
@@ -58,7 +58,7 @@
             <h2 class="section-title">Welcome, <span id="textName"></span>!</h2>
             <div class="app-actions">
               <button class="button action-button" onclick="browseOfficialHunts()">Browse official games</button>
-              <button class="button action-button" onclick="playSyntheticHunt()">Play a synthetic game</button>
+              <button class="button action-button" onclick="startHunt()">Play a synthetic game</button>
               <button class="button action-button" onclick="displayEnterNameMenuEscapableIntoMain()">Change name</button>
             </div>
           </div>
@@ -89,8 +89,8 @@
               <div class="app-actions">
                 <button class="button action-button" id="skipQuestion" onclick="skipQuestion()">💨 Skip question</button>
                 <button class="button action-button" id="submitAnswer" onclick="submitAnswer()">✔️ Submit answer</button>
-                <button class="button action-button" id="scanQr" type="button" onclick="openClueScanner()">Scan QR code</button>
-                <button class="button action-button" id="questionLeaderboard" type="button" onclick="openSessionLeaderboard(this)">Leaderboard</button>
+                <button class="button action-button" id="scanQr" type="button" onclick="qrScanner.open()">Scan QR code</button>
+                <button class="button action-button" id="questionLeaderboard" type="button" onclick="leaderboard.open()">Leaderboard</button>
                 <button class="button action-button" id="endHunt" type="button" onclick="endCurrentHunt()">End hunt</button>
               </div>
             </div>
@@ -98,10 +98,10 @@
             <section id="qrScanner" class="hidden" aria-labelledby="qrScannerTitle">
               <h2 class="section-title" id="qrScannerTitle">Scan QR code</h2>
               <div class="app-actions">
-                <button class="button action-button" id="qrCamera" type="button">Use camera</button>
-                <button class="button action-button" id="qrChooseImage" type="button">Choose image</button>
-                <button class="button action-button" id="qrBack" type="button">⬅️ Back to question</button>
-                <input id="qrImage" type="file" accept="image/*" hidden />
+                <button class="button action-button" id="qrCamera" type="button" onclick="qrScanner.toggleCamera()">Use camera</button>
+                <button class="button action-button" id="qrChooseImage" type="button" onclick="document.getElementById('qrImage').click()">Choose image</button>
+                <button class="button action-button" id="qrBack" type="button" onclick="qrScanner.close()">⬅️ Back to question</button>
+                <input id="qrImage" type="file" accept="image/*" onchange="qrScanner.scanImage()" hidden />
               </div>
               <video class="app-qr-preview" id="qrPreview" muted playsinline hidden></video>
               <p id="qrStatus" role="status"></p>
@@ -109,7 +109,7 @@
                 <p class="app-question app-qr-result" id="qrResult"></p>
                 <div class="app-actions">
                   <a class="button action-button hidden" id="qrLink" target="_blank" rel="noopener noreferrer">Open scanned link</a>
-                  <button class="button action-button hidden" id="qrUseAnswer" type="button">Use as answer</button>
+                  <button class="button action-button hidden" id="qrUseAnswer" type="button" onclick="qrScanner.useAnswer()">Use as answer</button>
                 </div>
               </div>
             </section>
@@ -176,7 +176,6 @@
       </footer>
     </main>
 
-    <!-- <script src="js/app.js" type="module"></script> -->
      <script src="js/utils/http.js"></script>
      <script src="js/hunt/ActiveHunt.js"></script>
      <script src="js/hunt/AnswerResponse.js"></script>
@@ -187,6 +186,7 @@
      <script src="js/api/TreasureHuntApi.js"></script>
       <script src="js/SessionService.js"></script>
        <script src="js/SyntheticSessionService.js"></script>
+       <script src="js/vendor/jsQR-1.4.0.js"></script>
        <script src="js/qrScanner.js"></script>
        <script src="js/app.js"></script>
 

@@ -1,12 +1,4 @@
-// import { get, postForObject } from "../utils/http"
-
 const baseUrl = "https://codecyprus.org/th/api"
-
-const fetchCurrentLeaderboard = "/leaderboard"
-
-// function usePostForObject(endpoint, object, ...pathVariables) {
-//     return postForObject(baseUrl + endpoint, object, ...pathVariables)
-// }
 
 const punctuactionMarks = [".", "!", "?"]
 
@@ -15,15 +7,9 @@ class TreasureHuntExpiredError extends TreasureHuntApiError {}
 
 class TreasureHuntApiService {
 
-    constructor(playerNameGetter, resolveHook = () => {}) {
-        this.playerNameGetter = playerNameGetter
-        this.resolveHook      = resolveHook
-    }
-
     async useGet(endpoint, responseToContentMapper, ...pathVariables) {
         const response = await get(baseUrl + endpoint, ...pathVariables)
         if (response.status === "OK") {
-            this.resolveHook()
             return responseToContentMapper(response)
         } else {
             if (response.errorMessages.some(message => /run out of time/i.test(message))) {
@@ -47,11 +33,11 @@ class TreasureHuntApiService {
         )
     }
 
-    joinHunt(huntId) {
+    joinHunt(huntId, playerName) {
         return this.useGet(
             "/start",
             (response) => new ActiveHunt(huntId, response.session, response.numOfQuestions),
-            { name: "player",           value: this.playerNameGetter() },
+            { name: "player",           value: playerName },
             { name: "app",              value: "TreasurePleasure" },
             { name: "treasure-hunt-id", value: huntId }
         )

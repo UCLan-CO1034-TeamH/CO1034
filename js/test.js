@@ -19,7 +19,7 @@ const unitTests = [
         "/start", { player: "Pat & Sam", app: "TreasurePleasure", "treasure-hunt-id": "hunt-1" },
         { session: "test-session", numOfQuestions: 5 },
         async service => {
-            const hunt = await service.joinHunt("hunt-1")
+            const hunt = await service.joinHunt("hunt-1", "Pat & Sam")
             assertEqual(hunt instanceof ActiveHunt, true, "Active hunt model")
             assertEqual(hunt.uuid, "hunt-1", "Hunt ID")
             assertEqual(hunt.sessionId, "test-session", "Session ID")
@@ -185,12 +185,12 @@ const unitTests = [
         }
     )],
 
-    ["API errors keep both messages and do not call the success hook", () => checkApiCall(
+    ["API errors keep both messages", () => checkApiCall(
         "/start", { player: "Pat & Sam", app: "TreasurePleasure", "treasure-hunt-id": "hunt-1" },
         { status: "ERROR", errorMessages: ["Missing player!", "Missing app."] },
         async service => {
             try {
-                await service.joinHunt("hunt-1")
+                await service.joinHunt("hunt-1", "Pat & Sam")
             } catch (e) {
                 assertEqual(e instanceof TreasureHuntApiError, true, "Error type")
                 assertEqual(e.message, "Missing player; Missing app.", "Combined error text")
@@ -265,7 +265,6 @@ async function checkApiCall(endpoint, query, response, check) {
     const originalFetch = window.fetch
     const fixture = { status: "OK", ...response }
     let requestCount = 0
-    let successCount = 0
 
     window.fetch = async (url, options) => {
         requestCount++
@@ -281,10 +280,9 @@ async function checkApiCall(endpoint, query, response, check) {
     }
 
     try {
-        const service = new TreasureHuntApiService(() => "Pat & Sam", () => successCount++)
+        const service = new TreasureHuntApiService()
         await check(service, new SessionService(service, "test-session"))
         assertEqual(requestCount, 1, "Number of requests")
-        assertEqual(successCount, fixture.status === "OK" ? 1 : 0, "Success hook calls")
     } finally {
         window.fetch = originalFetch
     }

@@ -1,263 +1,216 @@
-const qrScanner = createQrScanner()
+const qrScanner = {
+    panel: document.getElementById("qrScanner"),
+    cameraButton: document.getElementById("qrCamera"),
+    imageInput: document.getElementById("qrImage"),
+    preview: document.getElementById("qrPreview"),
+    status: document.getElementById("qrStatus"),
+    result: document.getElementById("qrResult"),
+    canvas: document.createElement("canvas"),
+    operation: 0,
+    cameraActive: false,
+    stream: null,
+    timer: null,
 
-function createQrScanner() {
-    const panel = document.getElementById("qrScanner")
-    const questionContent = document.getElementById("questionContent")
-    const scanButton = document.getElementById("scanQr")
-    const backButton = document.getElementById("qrBack")
-    const cameraButton = document.getElementById("qrCamera")
-    const imageButton = document.getElementById("qrChooseImage")
-    const imageInput = document.getElementById("qrImage")
-    const preview = document.getElementById("qrPreview")
-    const status = document.getElementById("qrStatus")
-    const resultPanel = document.getElementById("qrResultPanel")
-    const result = document.getElementById("qrResult")
-    const link = document.getElementById("qrLink")
-    const useAnswer = document.getElementById("qrUseAnswer")
-    const canvas = document.createElement("canvas")
-    const context = canvas.getContext("2d", { willReadFrequently: true })
+    open() {
+        this.clearResult()
+        this.status.textContent = ""
+        document.getElementById("questionContent").classList.add("hidden")
+        this.panel.classList.remove("hidden")
+        this.cameraButton.focus()
+    },
 
-    let decoder
-    let operation = 0
-    let cameraActive = false
-    let stream
-    let timer
-    let insertAnswer
+    close() {
+        this.stopScan()
+        this.panel.classList.add("hidden")
+        document.getElementById("questionContent").classList.remove("hidden")
+        document.getElementById("scanQr").focus()
+    },
 
-    function loadDecoder() {
-        decoder ??= new Promise((resolve, reject) => {
-            const script = document.createElement("script")
-            script.src = "js/vendor/jsQR-1.4.0.js"
-            script.onload = () => resolve(window.jsQR)
-            script.onerror = () => {
-                script.remove()
-                decoder = undefined
-                reject(new Error("The QR decoder could not load. Try again."))
-            }
-            document.head.append(script)
-        })
-        return decoder
-    }
+    stopScan() {
+        // A camera permission prompt or image load may finish after the user goes back.
+        this.operation++
+        clearTimeout(this.timer)
+        if (this.stream) {
+            this.stream.getTracks().forEach(track => track.stop())
+            this.stream = null
+        }
+        this.preview.srcObject = null
+        this.preview.hidden = true
+        this.cameraActive = false
+        this.cameraButton.textContent = "Use camera"
+    },
 
-    function stopScan() {
-        operation++
-        clearTimeout(timer)
-        stream?.getTracks().forEach(track => track.stop())
-        stream = undefined
-        preview.srcObject = null
-        preview.hidden = true
-        cameraActive = false
-        cameraButton.textContent = "Use camera"
-        return operation
-    }
-
-    function isOpen() {
-        return !panel.classList.contains("hidden")
-    }
-
-    function isCurrent(scan) {
-        return isOpen() && scan === operation
-    }
-
-    function close(focusTarget = scanButton) {
-        stopScan()
-        panel.classList.add("hidden")
-        questionContent.classList.remove("hidden")
-        focusTarget?.focus()
-    }
-
-    function clearResult() {
-        result.textContent = ""
-        resultPanel.classList.add("hidden")
+    clearResult() {
+        this.result.textContent = ""
+        document.getElementById("qrResultPanel").classList.add("hidden")
+        const link = document.getElementById("qrLink")
         link.removeAttribute("href")
         link.classList.add("hidden")
-        useAnswer.classList.add("hidden")
-    }
+        document.getElementById("qrUseAnswer").classList.add("hidden")
+    },
 
-    function showResult(payload) {
-        stopScan()
+    showResult(payload) {
+        this.stopScan()
         const text = payload.trim()
         if (!text) {
-            status.textContent = "This QR code is empty. Try another code."
+            this.status.textContent = "This QR code is empty. Try another code."
             return
         }
 
-        result.textContent = text
-        resultPanel.classList.remove("hidden")
-        const url = getWebUrl(text)
-        if (url) {
+        this.result.textContent = text
+        document.getElementById("qrResultPanel").classList.remove("hidden")
+        let url
+        try {
+            url = new URL(text)
+        } catch {
+            // Plain-text clues are not URLs.
+        }
+        if (url && (url.protocol === "https:" || url.protocol === "http:")) {
+            const link = document.getElementById("qrLink")
             link.href = url.href
             link.classList.remove("hidden")
-            status.textContent = "Link found. You can open it in a new tab."
+            this.status.textContent = "Link found. You can open it in a new tab."
         } else {
-            useAnswer.classList.remove("hidden")
-            status.textContent = "Text found. Read the clue or use the text as your answer."
+            document.getElementById("qrUseAnswer").classList.remove("hidden")
+            this.status.textContent = "Text found. Read the clue or use the text as your answer."
         }
-    }
+    },
 
-    function readFrame(decode, source, width, height, maxSize) {
+    useAnswer() {
+        const input = fillScannedAnswer(this.result.textContent)
+        if (input) {
+            this.close()
+            input.focus()
+        } else {
+            this.status.textContent = "That text does not fit this answer field. Read it as a clue and enter your answer manually."
+        }
+    },
+
+    readFrame(source, maxSize) {
+        const width = source.videoWidth || source.naturalWidth
+        const height = source.videoHeight || source.naturalHeight
         const scale = Math.min(1, maxSize / Math.max(width, height))
-        canvas.width = Math.max(1, Math.round(width * scale))
-        canvas.height = Math.max(1, Math.round(height * scale))
+        this.canvas.width = Math.max(1, Math.round(width * scale))
+        this.canvas.height = Math.max(1, Math.round(height * scale))
+        const context = this.canvas.getContext("2d", { willReadFrequently: true })
         context.fillStyle = "white"
-        context.fillRect(0, 0, canvas.width, canvas.height)
-        context.drawImage(source, 0, 0, canvas.width, canvas.height)
-        const frame = context.getImageData(0, 0, canvas.width, canvas.height)
-        return decode(frame.data, frame.width, frame.height)
-    }
+        context.fillRect(0, 0, this.canvas.width, this.canvas.height)
+        context.drawImage(source, 0, 0, this.canvas.width, this.canvas.height)
+        const frame = context.getImageData(0, 0, this.canvas.width, this.canvas.height)
+        return jsQR(frame.data, frame.width, frame.height)
+    },
 
-    function scanCameraFrame(decode, scan) {
-        if (!isCurrent(scan)) {
-            return
-        }
-        if (preview.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && preview.videoWidth) {
-            const code = readFrame(decode, preview, preview.videoWidth, preview.videoHeight, 960)
+    scanCameraFrame() {
+        if (this.preview.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && this.preview.videoWidth) {
+            const code = this.readFrame(this.preview, 960)
             if (code) {
-                showResult(code.data)
+                this.showResult(code.data)
                 return
             }
         }
-        timer = setTimeout(() => scanCameraFrame(decode, scan), 150)
-    }
+        this.timer = setTimeout(() => this.scanCameraFrame(), 150)
+    },
 
-    async function toggleCamera() {
-        if (cameraActive) {
-            stopScan()
-            status.textContent = "Camera stopped. You can restart it or choose an image."
+    async toggleCamera() {
+        if (this.cameraActive) {
+            this.stopScan()
+            this.status.textContent = "Camera stopped. You can restart it or choose an image."
             return
         }
         if (!navigator.mediaDevices?.getUserMedia) {
-            status.textContent = "Camera access is unavailable here. Choose an image instead."
+            this.status.textContent = "Camera access is unavailable here. Choose an image instead."
             return
         }
 
-        const scan = stopScan()
-        clearResult()
-        cameraActive = true
-        cameraButton.textContent = "Stop camera"
-        status.textContent = "Waiting for camera access."
+        this.stopScan()
+        const scan = this.operation
+        this.clearResult()
+        this.cameraActive = true
+        this.cameraButton.textContent = "Stop camera"
+        this.status.textContent = "Waiting for camera access."
 
         try {
             const camera = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: { ideal: "environment" } },
                 audio: false
             })
-            if (!isCurrent(scan)) {
+            if (scan !== this.operation) {
                 camera.getTracks().forEach(track => track.stop())
                 return
             }
 
-            stream = camera
-            preview.srcObject = camera
-            preview.hidden = false
+            this.stream = camera
+            this.preview.srcObject = camera
+            this.preview.hidden = false
             for (const track of camera.getVideoTracks()) {
                 track.addEventListener("ended", () => {
-                    if (isCurrent(scan)) {
-                        stopScan()
-                        status.textContent = "The camera stopped. Restart it or choose an image."
+                    if (scan === this.operation) {
+                        this.stopScan()
+                        this.status.textContent = "The camera stopped. Restart it or choose an image."
                     }
                 }, { once: true })
             }
-            await preview.play()
-            const decode = await loadDecoder()
-            if (isCurrent(scan)) {
-                status.textContent = "Hold the QR code steady inside the preview."
-                scanCameraFrame(decode, scan)
+            await this.preview.play()
+            if (scan === this.operation) {
+                this.status.textContent = "Hold the QR code steady inside the preview."
+                this.scanCameraFrame()
             }
         } catch (error) {
-            if (isCurrent(scan)) {
-                stopScan()
-                status.textContent = error.name === "NotAllowedError" ?
+            if (scan === this.operation) {
+                this.stopScan()
+                this.status.textContent = error.name === "NotAllowedError" ?
                     "Camera access was blocked. Allow it in your browser settings or choose an image." :
                     "Could not scan with the camera. Try again or choose an image."
             }
         }
-    }
+    },
 
-    async function scanImage() {
-        const file = imageInput.files[0]
+    async scanImage() {
+        const file = this.imageInput.files[0]
         if (!file) {
             return
         }
 
-        const scan = stopScan()
-        imageInput.value = ""
-        clearResult()
-        status.textContent = "Scanning image."
+        this.stopScan()
+        const scan = this.operation
+        this.imageInput.value = ""
+        this.clearResult()
+        this.status.textContent = "Scanning image."
 
         const url = URL.createObjectURL(file)
         const image = new Image()
         try {
             image.src = url
-            const [decode] = await Promise.all([loadDecoder(), image.decode()])
-            if (!isCurrent(scan)) {
+            await image.decode()
+            if (scan !== this.operation) {
                 return
             }
-            const code = readFrame(decode, image, image.naturalWidth, image.naturalHeight, 1600)
+            const code = this.readFrame(image, 1600)
             if (code) {
-                showResult(code.data)
+                this.showResult(code.data)
             } else {
-                status.textContent = "No QR code found. Try a closer photo or crop the image around the code."
+                this.status.textContent = "No QR code found. Try a closer photo or crop the image around the code."
             }
         } catch {
-            if (isCurrent(scan)) {
-                status.textContent = "Could not scan this image. Try another image, such as a JPEG or PNG."
+            if (scan === this.operation) {
+                this.status.textContent = "Could not scan this image. Try another image, such as a JPEG or PNG."
             }
         } finally {
             URL.revokeObjectURL(url)
         }
     }
-
-    cameraButton.addEventListener("click", toggleCamera)
-    imageButton.addEventListener("click", () => imageInput.click())
-    imageInput.addEventListener("change", scanImage)
-    backButton.addEventListener("click", () => close())
-    useAnswer.addEventListener("click", () => {
-        const input = insertAnswer(result.textContent)
-        if (input) {
-            close(input)
-        } else {
-            status.textContent = "That text does not fit this answer field. Read it as a clue and enter your answer manually."
-        }
-    })
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && isOpen()) {
-            event.preventDefault()
-            close()
-        }
-    })
-    document.addEventListener("visibilitychange", () => {
-        if (document.hidden && cameraActive) {
-            stopScan()
-            status.textContent = "Camera paused. Restart it or choose an image."
-        }
-    })
-    window.addEventListener("pagehide", () => {
-        if (isOpen()) {
-            close(null)
-        }
-    })
-
-    return {
-        open(onInsertAnswer) {
-            stopScan()
-            clearResult()
-            status.textContent = ""
-            insertAnswer = onInsertAnswer
-            questionContent.classList.add("hidden")
-            panel.classList.remove("hidden")
-            cameraButton.focus()
-        }
-    }
 }
 
-function getWebUrl(text) {
-    if (!/^https?:\/\//i.test(text)) {
-        return null
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !qrScanner.panel.classList.contains("hidden")) {
+        event.preventDefault()
+        qrScanner.close()
     }
-    try {
-        return new URL(text)
-    } catch {
-        return null
+})
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden && qrScanner.cameraActive) {
+        qrScanner.stopScan()
+        qrScanner.status.textContent = "Camera paused. Restart it or choose an image."
     }
-}
+})
+window.addEventListener("pagehide", () => qrScanner.stopScan())
