@@ -1,7 +1,7 @@
 const scope = self.registration.scope
 const cachePrefix = `treasurepleasure-${scope}-`
 // Bump the version when deploying changes to the precached files.
-const cacheName = `${cachePrefix}v2`
+const cacheName = `${cachePrefix}v3`
 const homePage = new URL("index.html", scope).href
 const offlinePage = new URL("offline.html", scope).href
 

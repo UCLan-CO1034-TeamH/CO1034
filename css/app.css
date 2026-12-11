@@ -97,11 +97,15 @@
     background: #fff0d6;
 }
 
-.app-table :is(th, td):is(:first-child, :nth-child(3)) {
+.app-table th:first-child,
+.app-table td:first-child,
+.app-table th:nth-child(3),
+.app-table td:nth-child(3) {
     white-space: nowrap;
 }
 
-.app-table :is(th, td):nth-child(3) {
+.app-table th:nth-child(3),
+.app-table td:nth-child(3) {
     text-align: right;
 }
 

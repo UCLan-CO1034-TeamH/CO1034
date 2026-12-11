@@ -1,7 +1,3 @@
-:root {
-    --shadow: rgba(96, 45, 13, 0.22);
-}
-
 .logo {
     display: inline-flex;
     align-items: center;
@@ -49,7 +45,8 @@ body {
 .page {
     display: flex;
     flex-direction: column;
-    width: min(100%, 1050px);
+    width: 100%;
+    max-width: 1050px;
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0 auto;
@@ -77,7 +74,7 @@ body {
     letter-spacing: 0.1px;
     line-height: 1;
     text-decoration: none;
-    box-shadow: 0 5px 0 var(--shadow);
+    box-shadow: 0 5px 0 rgba(96, 45, 13, 0.22);
     transition: transform 150ms ease;
 }
 
@@ -105,8 +102,8 @@ body {
 .hero-title {
     max-width: 590px;
     margin: 0;
-    font-size: clamp(44px, 6vw, 59px);
-    font-weight: 1000;
+    font-size: 59px;
+    font-weight: 700;
     letter-spacing: -3.5px;
     line-height: 0.84;
     text-transform: uppercase;
@@ -115,7 +112,7 @@ body {
 .hero-subtitle {
     max-width: 580px;
     margin: 13px 0 0;
-    font-size: clamp(24px, 3vw, 33px);
+    font-size: 33px;
     font-weight: 900;
     letter-spacing: -1.3px;
     line-height: 0.92;
@@ -126,10 +123,12 @@ body {
 }
 
 .action-buttons {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(220px, 1fr));
-    gap: 90px;
-    padding: 0 100px;
+    margin-left: 100px;
+}
+
+.action-buttons .button {
+    width: 330px;
+    max-width: 100%;
 }
 
 .action-button {
@@ -147,7 +146,7 @@ body {
 .section-title {
     margin: 0 0 12px;
     font-size: 31px;
-    font-weight: 1000;
+    font-weight: 700;
     line-height: 1;
     text-transform: uppercase;
 }
@@ -236,37 +235,61 @@ input.form-control {
     outline-offset: 2px;
 }
 
+@media (max-width: 1000px) {
+    .hero-title {
+        font-size: 48px;
+    }
+
+    .hero-subtitle {
+        font-size: 27px;
+    }
+
+    .action-buttons .button {
+        width: 240px;
+    }
+}
+
 @media (max-width: 760px) {
     .page {
-    padding: 22px 24px 0;
+        padding: 22px 24px 0;
     }
 
     .site-header {
-    align-items: flex-start;
+        align-items: flex-start;
     }
 
     .logo {
-    font-size: 28px;
+        font-size: 28px;
     }
 
     .header-button {
-    min-height: 34px;
-    padding: 0 14px;
-    font-size: 10px;
+        min-height: 34px;
+        padding: 0 14px;
+        font-size: 10px;
     }
 
     .hero {
-    padding-top: 70px;
+        padding-top: 70px;
+    }
+
+    .hero-title {
+        font-size: 44px;
+    }
+
+    .hero-subtitle {
+        font-size: 24px;
     }
 
     .action-area {
-    margin-top: 70px;
+        margin-top: 70px;
     }
 
     .action-buttons {
-    grid-template-columns: 1fr;
-    gap: 22px;
-    padding: 0;
+        margin-left: 0;
+    }
+
+    .action-buttons .button {
+        width: 100%;
     }
 
     .landing-footer {
@@ -286,30 +309,30 @@ input.form-control {
 
 @media (max-width: 480px) {
     .site-header {
-    flex-direction: column;
+        flex-direction: column;
     }
 
     .hero-title {
-    font-size: 42px;
-    letter-spacing: -2.5px;
+        font-size: 42px;
+        letter-spacing: -2.5px;
     }
 
     .hero-subtitle {
-    font-size: 25px;
+        font-size: 25px;
     }
 
     .section-title {
-    font-size: 27px;
+        font-size: 27px;
     }
 
     .site-footer {
-    padding-inline: 0;
+        padding-inline: 0;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .button {
-    transition: none;
+        transition: none;
     }
 }
 
